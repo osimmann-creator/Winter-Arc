@@ -207,7 +207,7 @@ const Jokes = (() => {
     allSafe: 'it’s Monday, everyone survived last week and someone only just made it',
     buzzer: 'it’s Monday or Tuesday and someone logged after 10 PM last Sunday',
     coinTie: 'two people are tied below the minimum this week (Dean and Jake first)',
-    la4: 'Dylan is on exactly 4 points (so he’s La4)',
+    la4: 'Dylan is on exactly 4 points (so he’s LA)',
     seasonLeader: 'someone leads the season on their own (from week 2)',
     seasonLast: 'someone has the fewest season points (from week 2)',
     out: 'someone is eliminated',

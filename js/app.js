@@ -13,6 +13,7 @@ const App = (() => {
   const pendingFeedReactions = new Set();
   const pendingPollVotes = new Set();
   let feedRefreshing = false;
+  let badgePage = 0;
   const COLORS = ['#7254DC', '#F2853A', '#2FA36B', '#2F66E6', '#EE5982', '#1FA3A0', '#B45AC8', '#E39A2E', '#D9644F'];
   const isDemo = () => Store.mode === 'demo';
   const cfg = () => ({ ...Store.config(), injuryPeriods: S.injuryPeriods });
@@ -151,18 +152,21 @@ const App = (() => {
     if (!inApp()) return;
     if (S.tab === tab && !S.profileTrail.length) { scrollToTop('smooth'); return; }
     S.profileTrail.length = 0;
+    badgePage = 0;
     S.tab = tab; renderView(); scrollToTop(); navState();
   }
   function openMemberProfile(id) {
     if (!inApp() || !member(id) || id === openProfileMember()?.id) return;
     if (id === S.me.id) { go('me'); return; }
     S.profileTrail.push({ id, scrollTop: $('#app').scrollTop });
+    badgePage = 0;
     renderView(); scrollToTop();
     $('#profileName').focus({ preventScroll: true });
   }
   function backFromProfile() {
     const previous = S.profileTrail.pop();
     if (!previous) return;
+    badgePage = 0;
     renderView();
     $('#app').scrollTo({ top: previous.scrollTop, behavior: 'instant' });
     view().focus({ preventScroll: true });
@@ -218,7 +222,7 @@ const App = (() => {
     const C = S.calc, se = C.season, R = C.by[S.me.id], min = R.goal;
     const pts = S.ringFrom != null ? S.ringFrom : R.thisWeek, left = Math.max(0, min - R.thisWeek);
     const chip = se.status === 'pre' ? ['pre', 'Starts ' + fmtDay(se.start)] : se.status === 'over' ? ['over', 'Season over']
-      : R.eliminated ? ['out', 'Eliminated'] : R.thisWeek >= min ? ['safe', isHoat() ? 'Hoat guaranteed' : 'Safe this week']
+      : R.eliminated ? ['out', 'Eliminated'] : R.thisWeek >= min ? ['safe', currentHoat() ? 'Hoat guaranteed' : 'Safe this week']
       : R.injuryWeeks.has(se.idx) ? ['safe', 'Injury exemption'] : ['todo', `${fmtPts(left)} to go`];
     const [pose, line] = mascotState(R, se, left);
     const recent = S.posts.filter(p => !p.voided && Logic.weekIdx(new Date(p.at), se.start) === se.idx).sort((a, b) => new Date(b.at) - new Date(a.at)).slice(0, 4);
@@ -228,7 +232,7 @@ const App = (() => {
   ${roastHTML(roastToday())}
   <div class="greet"><img class="mascot" src="${Art.mascot(pose, S.me.username)}" alt="" width="338" height="640"><p class="bubble">${esc(line)}</p></div>
   <div class="card ringcard">
-    ${isHoat() && R.thisWeek >= min && se.status === 'live' ? `<span class="hoat-mini${pts >= min ? ' on' : ''}" role="img" aria-label="${esc(HOAT.text)}">${Art.hoatStamp()}</span>` : ''}
+    ${R.thisWeek >= min && currentHoat() ? `<span class="hoat-mini${pts >= min ? ' on' : ''}" role="img" aria-label="${esc(HOAT.text)}">${Art.hoatStamp()}</span>` : ''}
     ${ringSVG(pts, min)}
     <div class="ring-info">
       <p class="eyebrow">${se.status === 'pre' ? 'Preseason' : `Week ${se.idx + 1} of ${se.weeks}`}</p>
@@ -580,7 +584,7 @@ const App = (() => {
   </div>
   <div class="card"><h2>Running this week</h2><p class="kv"><b>${Number(miles.toFixed(2))} mi</b>${pace ? `<span>${fmtPace(pace)} /mi average${timed.length < runs.length ? ` · ${timed.length} of ${runs.length} runs` : ''}</span>` : '<span>Average pace available when logged</span>'}</p></div>
   <div class="card"><h2>${own ? 'Your weeks' : 'Weekly points'}</h2>${historyChart(R, se)}</div>
-  <div class="card"><h2>Badges <small>${R.badges.length} of ${BADGES.length}</small></h2><div class="badges">${BADGES.map(b => { const has = R.badges.includes(b.id); return `<button class="badge${has ? '' : ' locked'}" data-act="badge" data-id="${b.id}" aria-label="${esc(b.name)}. ${esc(b.desc)}${has ? '' : ' Locked.'}">${Art.icon64(b.icon)}<span>${esc(b.name)}</span></button>`; }).join('')}</div></div>
+  <section class="card" id="profileBadges" aria-label="Badges">${badgePages(R)}</section>
   ${own ? `<details class="card rules"><summary><h2>Official rules</h2>${ic('chevron', 'chev')}</summary>${rulesHTML()}</details>
   <div class="card settings"><h2>Settings</h2>
     <button class="btn" data-act="account">${ic('gear')}Account &amp; settings</button>
@@ -594,6 +598,17 @@ const App = (() => {
   }
 
   /* ------------------------------------------------------------ sign-in + accounts */
+  function badgePages(R) {
+    const page = BADGES.slice(badgePage * 10, (badgePage + 1) * 10);
+    return `<h2>Badges <small>${R.badges.length} of ${BADGES.length}</small></h2>
+      <div class="badge-pages" role="group" aria-label="Badge pages">${['Classic', 'Momentum', 'Milestones'].map((label, index) =>
+        `<button type="button" data-act="badge-page" data-page="${index}" aria-pressed="${index === badgePage}">${label}</button>`).join('')}</div>
+      <div class="badges">${page.map(b => {
+        const has = R.badges.includes(b.id);
+        return `<button class="badge${has ? '' : ' locked'}" data-act="badge" data-id="${b.id}" aria-label="${esc(b.name)}. ${esc(b.desc)}${has ? '' : ' Locked.'}${b.feed ? ' Shared in the Feed when earned.' : ''}">${Art.icon64(b.icon)}<span>${esc(b.name)}</span></button>`;
+      }).join('')}</div>`;
+  }
+
   const COMM_NAME = 'Osim';
   function bigAv(name, color, photo, size = 96) {
     const style = `--c:${color};--s:${size}px`;
@@ -989,6 +1004,7 @@ const App = (() => {
     closeSheet();
     try {
       await load();
+      if (!original) await claimHoatOnLog(oldPts);
       if (original) { render(); toast('Activity updated.'); }
       else {
         S.tab = 'home'; S.profileTrail.length = 0; S.ringFrom = oldPts; render(); scrollToTop();
@@ -1019,18 +1035,45 @@ const App = (() => {
     const ring = $('.ring'); if (ring) { ring.classList.remove('bump'); void ring.offsetWidth; ring.classList.add('bump'); }
     if (oldPts < min && R.thisWeek >= min) {
       await wait(650);
-      if (isHoat()) await hoatSlam();
+      const hoat = currentHoat();
+      const stamp = hoat && !hoat.seen;
+      if (stamp) {
+        await Store.markSeen(hoat.id).catch(error => console.warn('Could not mark the stamp seen', error));
+        hoat.seen = true;
+        await hoatSlam();
+      }
       else { const card = $('.ringcard'); if (card) { const st = document.createElement('span'); st.className = 'stamp-safe'; st.textContent = 'SAFE!'; card.appendChild(st); } }
-      const g = $('.greet .mascot'); if (g) g.src = Art.mascot(isHoat() ? 'thumbs' : 'flex', S.me.username);
+      const g = $('.greet .mascot'); if (g) g.src = Art.mascot(stamp ? 'thumbs' : 'flex', S.me.username);
       await Celebrate.confetti();
-      toast(isHoat() ? `${HOAT.text}. ${min} points, as promised.` : R.eliminated ? 'You hit your goal! Every point still counts toward all-time.' : 'Safe this week! Anything more is bonus glory.', isHoat() ? 'thumbs' : 'flex');
+      toast(stamp ? `${HOAT.text}. ${min} points, as promised.` : R.eliminated ? 'You hit your goal! Every point still counts toward all-time.' : 'Safe this week! Anything more is bonus glory.', stamp ? 'thumbs' : 'flex');
     } else toast(`+${fmtPts(CATS[cat].pts)} for ${catName(cat)}. ${R.thisWeek >= min ? 'Already safe, now you’re just showing off.' : `${fmtPts(min - R.thisWeek)} to go this week.`}`);
     for (const id of R.badges.filter(b => !oldBadges.has(b))) await showBadge(id, true);
   }
 
   /* ------------------------------------------------------------ inside jokes + Hoat Guarantee */
   const isHoat = () => !!(S.me && String(S.me.username || '').toLowerCase() === HOAT.username);
+  function currentHoat() {
+    const season = S.calc.season;
+    if (!isHoat() || season.status !== 'live') return null;
+    const priorWeek = Logic.jokeCooldownStart(season.wkStart, season.timezone).toISOString();
+    const start = season.wkStart.toISOString();
+    if (S.events.some(event => event.type === 'hoat' && event.at >= priorWeek && event.at < start)) return null;
+    return S.events.find(event => event.key === `hoat:${season.idx}` && event.at >= start);
+  }
+  async function claimHoatOnLog(oldPts) {
+    if (!isHoat() || HOAT.feed === false || currentHoat()) return;
+    const { goal, thisWeek } = S.calc.by[S.me.id];
+    if (oldPts >= goal || thisWeek < goal) return;
+    const season = S.calc.season;
+    const key = `hoat:${season.idx}`;
+    try {
+      const saved = await Store.recordEvent({ type: 'hoat', key });
+      if (saved && !S.events.some(event => event.key === key)) S.events.push(saved);
+    } catch (error) { console.warn('Could not record the Guarantee', error); }
+  }
   const realName = id => displayName(member(id));
+  const badgeById = id => BADGES.find(badge => badge.id === id);
+  const laStamp = () => '<span class="la-stamp" aria-hidden="true"><b>LA</b><small>4 PTS</small></span>';
   function jokeText(e) {
     const d = e.data || {};
     if (e.type === 'coin') return `${realName(d.a)} and ${realName(d.b)} are tied at ${fmtPts(d.pts)} ${ptsWord(d.pts)} this week. Not even a $1 coin can split them.`;
@@ -1057,6 +1100,8 @@ const App = (() => {
     if (e.type === 'scared') return `No date posts for ${d.days ?? d.n * 30} days. The fellas are scared of girls.`;
     if (e.type === 'timesheet') return `${realName(d.who)} reached his weekly goal with ${fmtPts(d.pts)} points on ${d.day === 6 ? 'Saturday' : 'Sunday'}. Big night out, so the work time sheet gets filed from the club at 11:59.`;
     if (e.type === 'hoat') return `${realName(d.who)} hit ${fmtPts(d.pts)} ${ptsWord(d.pts)} this week. Stamped and guaranteed.`;
+    if (e.type === 'la4') return `LA landed on exactly ${fmtPts(d.pts)} points this week.`;
+    if (e.type === 'badge') return `${realName(d.who)} earned this badge. ${badgeById(d.badge)?.desc || ''}`;
     const they = (ids = []) => ids.length > 1;
     if (e.type === 'thanksgiving') return `Happy Thanksgiving. ${names(d.who)} ${they(d.who) ? 'have' : 'has'} ${fmtPts(d.pts)} ${ptsWord(d.pts)} this week, the fewest of anyone, so the heaviest thing ${they(d.who) ? 'they' : 'he'} lifted all week is a fork.`;
     // round 2: the post a joke is about, if it's still there
@@ -1101,7 +1146,7 @@ const App = (() => {
     coin: 'Achievement unlocked', bluehair: 'Week leader', iron: 'Weekly points', liquor: 'Weekly points',
     bag: 'Three-way tie', crashout: 'Cap called', satellite: 'Beers with the boys',
     puke: 'Last place', mma: 'Fight night', radiator: 'Missing person', mom: 'Sunday', nets: 'Strike',
-    phil: 'Sighting', scared: 'Date drought', timesheet: 'Last minute', hoat: 'Every week, as promised',
+    phil: 'Sighting', scared: 'Date drought', timesheet: 'Last minute', hoat: 'Weekly goal', la4: 'Inside joke', badge: 'Badge earned',
     thanksgiving: 'Holiday special',
     crossing: 'Sunday night', mycar: 'First place lost', finalcall: 'Sunday save', worthit: 'So close',
     basement: 'Late night', nomap: 'Missing persons', grandtheft: 'First place stolen', wanted: 'Disputed',
@@ -1109,13 +1154,16 @@ const App = (() => {
     xmas: 'The votes are in', nye: 'Holiday special', groundhog: 'Holiday special', valentine: 'Holiday special',
   };
   /** Every inside joke that has happened goes in the feed (config: feed). */
-  const inFeed = e => (e.type === 'hoat' ? HOAT.feed !== false : !!(INSIDE_JOKES[e.type] && INSIDE_JOKES[e.type].feed));
+  const inFeed = e => e.type === 'badge' || (e.type === 'hoat' ? HOAT.feed !== false : !!INSIDE_JOKES[e.type]?.feed);
   function jokeCard(e) {
     if (e.type === 'xmas') return xmasCard(e);
-    const hoat = e.type === 'hoat', J = hoat ? { title: HOAT.title } : INSIDE_JOKES[e.type], d = e.data || {};
+    const hoat = e.type === 'hoat', d = e.data || {}, badge = e.type === 'badge' ? badgeById(d.badge) : null;
+    const J = hoat ? { title: HOAT.title } : e.type === 'badge' ? { title: badge?.name || 'Badge' } : INSIDE_JOKES[e.type];
     const eyebrow = e.type === 'fight' ? (d.post ? 'Gym and beers' : 'Tied for first') : JOKE_EYEBROW[e.type] || 'Inside joke';
     const who = [...new Set([d.a, d.b, d.who, d.tied, d.target, d.by, d.victim].flat().filter(id => id && member(id)))].slice(0, 6);
-    const vis = hoat
+    const vis = badge ? `<span class="jk-vid jk-badge">${Art.icon64(badge.icon)}</span>`
+      : e.type === 'la4' ? `<button class="jk-vid jk-stamp" data-act="la-replay" aria-label="Replay LA">${laStamp()}</button>`
+      : hoat
       ? `<button class="jk-vid jk-stamp" data-act="hoat-replay" aria-label="${esc(HOAT.text)}: play the stamp again">${Art.hoatStamp()}</button>`
       : J.video ? `<button class="jk-vid" data-act="play" data-id="${J.video}" aria-label="Play ${esc(J.title)}"><img src="${Art.poster(J.video)}" alt="" loading="lazy" width="96" height="209"><span class="gplay">${ic('play')}</span></button>` : '';
     return `<article class="post card joke joke-${e.type}${vis ? '' : ' text-only'}" data-eid="${e.id}">
@@ -1137,10 +1185,10 @@ const App = (() => {
     if (!inApp() || jokeBusy) return;
     jokeBusy = true;
     try {
-      const checkedAt = new Date(), { timezone, weeklyMin } = cfg();
-      const found = Logic.jokes(S.members, S.calc, INSIDE_JOKES, checkedAt, timezone, HOAT.feed !== false ? { username: HOAT.username, min: weeklyMin } : null);
+      const checkedAt = new Date(), { timezone } = cfg();
+      const found = Logic.jokes(S.members, S.calc, INSIDE_JOKES, checkedAt, timezone, HOAT.feed !== false ? { username: HOAT.username } : null);
       const cooldownStart = Logic.jokeCooldownStart(checkedAt, timezone).toISOString();
-      const cooling = new Set(S.events.filter(event => INSIDE_JOKES[event.type] && event.at >= cooldownStart).map(event => event.type));
+      const cooling = new Set(S.events.filter(event => !Logic.bypassJokeCooldown(event.type) && event.at >= cooldownStart).map(event => event.type));
       let added = false;
       for (const event of found) {
         if (cooling.has(event.type) || S.events.some(e => e.key === event.key)) continue;
@@ -1149,19 +1197,24 @@ const App = (() => {
           return null;
         });
         if (!saved) continue;
-        if (INSIDE_JOKES[saved.type]) cooling.add(saved.type);
+        if (!Logic.bypassJokeCooldown(saved.type)) cooling.add(saved.type);
         added = true;
       }
       if (added) { S.events = await Store.listEvents(); if (S.tab === 'feed' && $('#sheet').hidden) renderView(); }
       if (!Logic.insideJokesStarted(checkedAt, timezone) || quiet()) return;
       const se = S.calc.season, now = Date.now();
-      const due = S.events.filter(e => !e.seen && INSIDE_JOKES[e.type]?.video).sort((a, b) => new Date(a.at) - new Date(b.at));
+      const due = S.events.filter(e => !e.seen && (e.type === 'la4' || INSIDE_JOKES[e.type]?.video)).sort((a, b) => new Date(a.at) - new Date(b.at));
       for (const e of due) {
         const J = INSIDE_JOKES[e.type];
         if (now - new Date(e.at) > J.playFor * 36e5 || Logic.weekIdx(new Date(e.at), se.start, cfg().timezone) !== se.idx) { await Store.markSeen(e.id); e.seen = true; continue; }
         if (quiet()) break;
-        Celebrate.prefetch(J.video);
-        await Celebrate.play(J.video);
+        if (e.type === 'la4') {
+          if (se.status !== 'live' || S.calc.by[e.data.who]?.thisWeek !== ALIASES.dylan.points) continue;
+          await stampSlam(laStamp(), 'LA, 4 points');
+        } else {
+          Celebrate.prefetch(J.video);
+          await Celebrate.play(J.video);
+        }
         await Store.markSeen(e.id); e.seen = true;
         if (e.type === 'xmas') await xmasReveal(e);   // the video is the intro; the app stamps the faces
         else toast(jokeText(e), 'cheer');
@@ -1170,10 +1223,12 @@ const App = (() => {
     } catch (err) { console.error(err); } finally { jokeBusy = false; }
   }
   /** The red rubber stamp, slammed on screen, then tucked into the ring card. */
-  async function hoatSlam() {
+  const hoatSlam = () => stampSlam(Art.hoatStamp(), HOAT.text, $('.ringcard .hoat-mini'));
+  async function stampSlam(markup, label, target = null) {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const el = document.createElement('div');
     el.className = 'hoat-slam';
-    el.innerHTML = `<div class="hs-stamp" role="img" aria-label="${esc(HOAT.text)}">${Art.hoatStamp()}</div>`;
+    el.innerHTML = `<div class="hs-stamp" role="img" aria-label="${esc(label)}">${markup}</div>`;
     document.body.appendChild(el);
     const st = el.querySelector('.hs-stamp');
     try { if (navigator.vibrate) navigator.vibrate([20, 40, 90]); } catch (e) { /* not supported */ }
@@ -1185,11 +1240,11 @@ const App = (() => {
     el.classList.add('inked');
     $('#app').animate([{ transform: 'none' }, { transform: 'translate(-8px,6px)' }, { transform: 'translate(7px,-5px)' }, { transform: 'translate(-3px,2px)' }, { transform: 'none' }], { duration: 340 });
     await wait(1500);
-    const tgt = $('.ringcard .hoat-mini'), a = st.getBoundingClientRect(), b = tgt && tgt.getBoundingClientRect();
+    const a = st.getBoundingClientRect(), b = target?.getBoundingClientRect();
     const to = b && b.width ? { transform: `translate(${b.left + b.width / 2 - (a.left + a.width / 2)}px,${b.top + b.height / 2 - (a.top + a.height / 2)}px) scale(${b.width / a.width}) rotate(-12deg)`, opacity: 1 } : { transform: 'scale(.5) rotate(-8deg)', opacity: 0 };
     el.classList.add('leaving');
     await st.animate([{ transform: 'scale(1) rotate(-8deg)', opacity: 1 }, to], { duration: 520, easing: 'cubic-bezier(.5,0,.3,1)', fill: 'forwards' }).finished.catch(() => {});
-    if (tgt) tgt.classList.add('on');
+    if (target) target.classList.add('on');
     el.remove();
   }
 
@@ -1423,7 +1478,7 @@ const App = (() => {
   const confirmBox = (title, body, ok, danger) => modal(`<h2>${esc(title)}</h2><p>${esc(body)}</p><div class="mact"><button class="btn" data-close>Cancel</button><button class="btn ${danger ? 'btn-danger' : 'btn-primary'}" data-ok>${esc(ok)}</button></div>`);
   function showBadge(id, fresh, memberId = S.me.id) {
     const b = BADGES.find(x => x.id === id), has = S.calc.by[memberId].badges.includes(id);
-    return modal(`<div class="bpop${has ? '' : ' locked'}"><div class="burst" aria-hidden="true"></div>${Art.icon64(b.icon, 'big')}<p class="eyebrow">${fresh ? 'Badge unlocked' : has ? 'Badge earned' : 'Locked badge'}</p><h2>${esc(b.name)}</h2><p>${esc(b.desc)}</p><button class="btn btn-primary" data-ok>${fresh ? 'Let’s go' : 'OK'}</button></div>`, 'badge-modal');
+    return modal(`<div class="bpop${has ? '' : ' locked'}"><div class="burst" aria-hidden="true"></div>${Art.icon64(b.icon, 'big')}<p class="eyebrow">${fresh ? 'Badge unlocked' : has ? 'Badge earned' : 'Locked badge'}</p><h2>${esc(b.name)}</h2><p>${esc(b.desc)}</p>${b.feed && !has ? '<p class="note">Shared in the Feed when earned.</p>' : ''}<button class="btn btn-primary" data-ok>${fresh ? 'Let’s go' : 'OK'}</button></div>`, 'badge-modal');
   }
   function toast(msg, pose = 'thumbs') {
     const t = $('#toast'); t.innerHTML = `<img src="${Art.mascot(pose)}" alt="">${esc(msg)}`;
@@ -1508,6 +1563,14 @@ const App = (() => {
     },
     log: () => openLog(),
     'hoat-replay': () => hoatSlam(),
+    'la-replay': () => stampSlam(laStamp(), 'LA, 4 points'),
+    'badge-page'(el) {
+      badgePage = Number(el.dataset.page);
+      const profile = openProfileMember() || S.me;
+      const section = $('#profileBadges');
+      section.innerHTML = badgePages(S.calc.by[profile.id]);
+      $('[aria-pressed="true"]', section).focus({ preventScroll: true });
+    },
     async 'resolve-injury'(el) {
       const report = S.activeInjuries?.find(row => row.id === el.dataset.id);
       if (!report || !await confirmBox(`Mark ${report.name} recovered?`, 'This closes the active injury report.', 'Mark recovered')) return;

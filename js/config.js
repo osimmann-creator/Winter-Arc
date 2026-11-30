@@ -79,7 +79,7 @@ const ROSTER = [
   { username: 'phil', name: 'Phil', color: '#D9644F' },
 ];
 
-const ALIASES = { dylan: { points: 4, name: 'La4' } };
+const ALIASES = { dylan: { points: 4, name: 'LA' } };
 
 /* Inside jokes. Each fires once (per key) and its video pops up once for each
    person. Names are matched by username, so renaming someone doesn't break it.
@@ -116,6 +116,7 @@ const INSIDE_JOKES = {
   wasted: { video: 'joke-wasted', title: 'Wasted', users: [], feed: true, playFor: 72 },          // someone takes his last strike
   parole: { video: 'joke-parole', title: 'Out on Parole', users: [], feed: true, playFor: 48 },   // an eliminated member logs again
   partners: { video: 'joke-partners', title: 'Partners in Crime', users: [], feed: true, playFor: 48 }, // same activity, same day, each other's witness
+  la4: { title: 'LA', users: ['dylan'], feed: true, playFor: 72 }, // exactly four points, once per game week
   /* Holidays play for everyone on the day, in the group timezone. */
   thanksgiving: { video: 'joke-thanksgiving', title: 'Thanksgiving', users: [], feed: true, playFor: 24 }, // 4th Thursday of November; names the week's lowest scorer
   xmas: { video: 'joke-xmas', title: 'Naughty or Nice', users: [], feed: true, playFor: 72 },     // recorded by the server on Dec 25 with the vote results (XMAS below)

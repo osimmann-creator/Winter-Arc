@@ -1,4 +1,4 @@
-import { CATS, CONFIG, HOAT, INSIDE_JOKES, Jokes, Logic } from './shared.mjs';
+import { BADGES, CATS, CONFIG, HOAT, INSIDE_JOKES, Jokes, Logic } from './shared.mjs';
 import { createPoll, votePoll } from './polls.mjs';
 import { addFeedComment, addTextPost, createInjuryReport, injuryPeriods, injuryReportQuery, listSocial, resolveInjuryReport, setCommentHeart, setFeedReaction } from './social.mjs';
 
@@ -23,6 +23,7 @@ const EVENT_KEYS = {
   // round 2 (animations/hyperframes)
   crossing: WEEK, mycar: WEEK, finalcall: WEEK, worthit: WEEK, basement: POST_ID, nomap: `${POST_ID}:${POST_ID}`,
   grandtheft: WEEK, wanted: POST_ID, busted: POST_ID, wasted: POST_ID, parole: POST_ID,
+  la4: WEEK, badge: `[0-9]{4}-[0-9]{2}-[0-9]{2}:${POST_ID}:[a-z0-9-]+`,
   partners: `${WEEK}:${POST_ID}:${POST_ID}`,
   thanksgiving: YEAR, xmas: YEAR, nye: YEAR, groundhog: YEAR, valentine: YEAR,
 };
@@ -559,15 +560,16 @@ function eventInsert(env, event, timezone, selfVoid = null) {
   return statement(env, `
     INSERT INTO events (id, type, key, at, data)
     SELECT ?, ?, ?, ?, ?
-    WHERE ${eligibility}(? = 'hoat' OR NOT EXISTS (
+    WHERE ${eligibility}(? = 1 OR NOT EXISTS (
       SELECT 1 FROM events WHERE type = ? AND at >= ?
     ))
     ON CONFLICT (key) DO NOTHING
   `, event.id, event.type, event.key, event.at, event.json,
-    ...(selfVoid ? [selfVoid.postId, selfVoid.ownerId] : []), event.type, event.type, cooldownStart);
+    ...(selfVoid ? [selfVoid.postId, selfVoid.ownerId] : []), Number(Logic.bypassJokeCooldown(event.type)), event.type, cooldownStart);
 }
 
 async function listEvents(env, session) {
+  await ensureBadgeBaseline(env, new Date());
   const [events, roasts] = await env.DB.batch([
     statement(env, `
       SELECT events.*, event_seen.user_id IS NOT NULL AS seen
@@ -610,21 +612,60 @@ async function markSeen(env, session, id) {
   return null;
 }
 
-async function findEvents(env, now) {
+async function eventState(env, now) {
   const [groupRows, memberRows, injuryRows, ...postRows] = await env.DB.batch([
     statement(env, 'SELECT * FROM group_settings WHERE id = 1'),
     statement(env, 'SELECT * FROM members'),
     injuryReportQuery(env, now),
     ...postQueries(env),
   ]);
-  if (!groupRows.results.length) return { events: [] };
+  if (!groupRows.results.length) return null;
   const group = groupShape(groupRows.results[0]);
   const members = memberRows.results.map(memberShape);
   const posts = assembledPosts(postRows);
   const cfg = { ...CONFIG, ...group, injuryPeriods: injuryPeriods(injuryRows.results) };
   const calc = Logic.compute(members, posts, cfg, now);
-  const guarantee = HOAT.feed !== false ? { username: HOAT.username, min: group.weeklyMin } : null;
-  return { events: Logic.jokes(members, calc, INSIDE_JOKES, now, group.timezone, guarantee), timezone: group.timezone };
+  return { group, members, calc };
+}
+
+const feedBadges = new Set(BADGES.filter(badge => badge.feed).map(badge => badge.id));
+function badgeEvents({ group, members, calc }, now) {
+  return members.flatMap(member => calc.by[member.id].badges.filter(id => feedBadges.has(id)).map(badge => ({
+    type: 'badge', key: `badge:${group.seasonStart}:${member.id}:${badge}`,
+    at: now.toISOString(), data: { who: member.id, badge },
+  })));
+}
+
+async function ensureBadgeBaseline(env, now, state) {
+  const current = await statement(env, `
+    SELECT earned_keys FROM group_settings
+    LEFT JOIN badge_feed_baselines ON season = season_start
+    WHERE group_settings.id = 1
+  `).first();
+  if (!current) return [];
+  if (current.earned_keys != null) return JSON.parse(current.earned_keys);
+
+  state ||= await eventState(env, now);
+  if (!state) return [];
+  const start = state.group.seasonStart;
+  const keys = JSON.stringify(badgeEvents(state, now).map(event => event.key));
+  const [, saved] = await env.DB.batch([
+    statement(env, 'INSERT INTO badge_feed_baselines (season, earned_keys) VALUES (?, ?) ON CONFLICT (season) DO NOTHING', start, keys),
+    statement(env, 'SELECT earned_keys FROM badge_feed_baselines WHERE season = ?', start),
+  ]);
+  return JSON.parse(saved.results[0].earned_keys);
+}
+
+async function findEvents(env, now) {
+  const state = await eventState(env, now);
+  if (!state) return { events: [] };
+  const { group, members, calc } = state, { timezone } = group;
+  const guarantee = HOAT.feed !== false ? { username: HOAT.username } : null;
+  const events = Logic.jokes(members, calc, INSIDE_JOKES, now, timezone, guarantee);
+  const baseline = new Set(await ensureBadgeBaseline(env, now, state));
+  const published = await statement(env, "SELECT key FROM events WHERE type = 'badge'").all();
+  for (const row of published.results) baseline.add(row.key);
+  return { timezone, events: [...events, ...badgeEvents(state, now).filter(event => !baseline.has(event.key))] };
 }
 
 /* Roast of the Day (js/jokes.js): one per day in the group's timezone, picked from the points as they
@@ -765,6 +806,9 @@ export async function sweepPhotos(env) {
 export async function handleData(action, request, env, payload, session, ctx) {
   if (!session) fail('Sign in first.', 401);
   if (session.must_change_password) fail('Pick your own password first.', 403);
+  if (['addPost', 'editPost', 'deletePost', 'voidPost', 'updateGroup'].includes(action)) {
+    await ensureBadgeBaseline(env, new Date());
+  }
   let data;
   switch (action) {
     case 'getMe': data = await getMe(env, session); break;

@@ -7,13 +7,33 @@ const BADGES = [
   { id: 'first',    name: 'First Rep',          icon: 'gym',     desc: 'Log your first activity.' },
   { id: 'safe',     name: 'Safe & Sound',       icon: 'shield',  desc: 'Hit 7 points in a week.' },
   { id: 'iron',     name: 'Iron Addict',        icon: 'trophy',  desc: '3 gym sessions in one week.' },
-  { id: 'road',     name: 'Road Warrior',       icon: 'run',     desc: 'Log 5 runs.' },
-  { id: 'herc',     name: 'Hercules Week',      icon: 'bolt',    desc: 'Score 14+ points in one week.' },
+  { id: 'road',     name: 'Road Warrior',       icon: 'run',     desc: 'Log 5 runs.', feed: true },
+  { id: 'herc',     name: 'Hercules Week',      icon: 'bolt',    desc: 'Score twice the standard weekly goal in one week.', feed: true },
   { id: 'lover',    name: 'Lover Boy',          icon: 'date',    desc: 'Go on a date.' },
   { id: 'fellas',   name: 'One of the Fellas',  icon: 'beers',   desc: 'Beers with the fellas 3 times.' },
-  { id: 'brain',    name: 'Big Brain',          icon: 'reading', desc: 'Read 5 times.' },
-  { id: 'allsport', name: 'All-Sport',          icon: 'star',    desc: 'Log Jickle, Volo and Soccer.' },
-  { id: 'fire',     name: 'On Fire',            icon: 'flame',   desc: 'Log something 7 days in a row.' },
+  { id: 'brain',    name: 'Big Brain',          icon: 'reading', desc: 'Read 5 times.', feed: true },
+  { id: 'allsport', name: 'All-Sport',          icon: 'star',    desc: 'Log Jickle, Volo and Soccer.', feed: true },
+  { id: 'fire',     name: 'On Fire',            icon: 'flame',   desc: 'Log something 7 days in a row.', feed: true },
+  { id: 'three-days', name: 'Three in a Row',   icon: 'flame',   desc: 'Log an activity 3 days in a row.' },
+  { id: 'weekender', name: 'Weekend Warrior',  icon: 'bolt',    desc: 'Log an activity on both Saturday and Sunday of the same week.' },
+  { id: 'mix-it-up', name: 'Mix It Up',         icon: 'star',    desc: 'Log 3 different activity types in one week.' },
+  { id: 'gym-five',  name: 'Gym Regular',       icon: 'gym',     desc: 'Log 5 gym sessions.' },
+  { id: 'ten-miles', name: 'Ten Mile Club',     icon: 'run',     desc: 'Log 10 total running miles.' },
+  { id: 'first-bike',name: 'First Ride',        icon: 'bike',    desc: 'Log your first bike ride.' },
+  { id: 'mma-three', name: 'Three Rounds',      icon: 'mma',     desc: 'Log 3 MMA sessions.' },
+  { id: 'two-safe',  name: 'Double Safe',       icon: 'shield',  desc: 'Reach your goal in 2 different weeks.' },
+  { id: 'ten-logs',  name: 'Double Digits',     icon: 'trophy',  desc: 'Log 10 activities that count.' },
+  { id: 'team-three',name: 'Game Time',         icon: 'soccer',  desc: 'Log 3 activities total across Jickle, Volo and Soccer.' },
+  { id: 'gym-twenty',name: 'Twenty Plates',     icon: 'gym',     desc: 'Log 20 gym sessions.', feed: true },
+  { id: 'marathon',  name: 'Marathon Miles',    icon: 'run',     desc: 'Log 26.2 total running miles.', feed: true },
+  { id: 'bike-fifty',name: 'Fifty on Two Wheels',icon: 'bike',   desc: 'Log 50 total cycling miles.', feed: true },
+  { id: 'fight-camp',name: 'Fight Camp',        icon: 'mma',     desc: 'Log 10 MMA sessions.', feed: true },
+  { id: 'four-safe', name: 'Four for Four',     icon: 'shield',  desc: 'Hit your goal 4 weeks in a row.', feed: true },
+  { id: 'all-rounder',name: 'All-Rounder',      icon: 'star',    desc: 'Log 8 different activity types this season.', feed: true },
+  { id: 'fifty-points',name: 'Half Century',    icon: 'trophy',  desc: 'Earn 50 total points.', feed: true },
+  { id: 'three-big', name: 'Three Big Weeks',   icon: 'bolt',    desc: 'Double your own weekly goal in 3 different weeks.', feed: true },
+  { id: 'iron-week', name: 'Iron Week',         icon: 'gym',     desc: 'Log 5 gym sessions in one week.', feed: true },
+  { id: 'two-week-streak',name: 'Fortnight Fire',icon: 'flame',  desc: 'Log an activity 14 days in a row.', feed: true },
 ];
 
 const Logic = (() => {
@@ -66,6 +86,7 @@ const Logic = (() => {
   function jokeCooldownStart(date, tz = CONFIG.timezone) {
     return addDays(mondayOf(date, tz), -7, tz);
   }
+  const bypassJokeCooldown = type => type === 'la4' || type === 'badge';
 
   function parseDay(key, tz = CONFIG.timezone, hour = 0) {
     const date = new Date(`${key}T${String(hour).padStart(2, '0')}:00:00.000Z`);
@@ -149,7 +170,7 @@ const Logic = (() => {
       R.streak = streakOf(days, today); R.bestStreak = bestStreakOf(days);
       const fav = Object.entries(R.cat).sort((a, b) => b[1] - a[1])[0];
       R.fav = fav ? fav[0] : null;
-      R.badges = badgesFor(R, cfg);
+      R.badges = badgesFor(R, cfg, S, now);
     }
     const alive = members.filter(m => !by[m.id].eliminated);
     const weekRank = [...members].sort((a, b) => by[b.id].thisWeek - by[a.id].thisWeek || by[b.id].total - by[a.id].total || a.name.localeCompare(b.name));
@@ -158,7 +179,27 @@ const Logic = (() => {
     return { season: S, by, alive, weekRank, allRank, winners, cappedPosts, weeklyMin: cfg.weeklyMin };
   }
 
-  function badgesFor(R, cfg) {
+  function badgesFor(R, cfg, season, now) {
+    const days = new Set(), weeks = new Map(), counts = {};
+    let runMiles = 0, bikeMiles = 0;
+    const valid = R.counted.filter(post => Date.parse(post.at) <= +now
+      && !R.fraudWeeks.has(weekIdx(post.at, season.start, season.timezone)));
+    for (const post of valid) {
+      const { cat, at } = post;
+      counts[cat] = (counts[cat] || 0) + 1;
+      days.add(ordinal(at, season.timezone));
+      const week = weekIdx(at, season.start, season.timezone);
+      if (!weeks.has(week)) weeks.set(week, { cats: new Set(), weekend: new Set(), gym: 0 });
+      const entry = weeks.get(week), day = zoned(at, season.timezone).day;
+      entry.cats.add(cat);
+      if (day === 0 || day === 6) entry.weekend.add(day);
+      if (cat === 'gym') entry.gym++;
+      if (cat === 'run') runMiles += post.miles || 0;
+      if (cat === 'bike') bikeMiles += post.miles || 0;
+    }
+    const loggedWeeks = [...weeks.values()];
+    const goalWeeks = new Set(R.weekPts.flatMap((points, week) => points >= R.weekGoals[week] ? [week] : []));
+    const streak = bestStreakOf(days);
     const has = {
       first: R.counted.length >= 1,
       safe: R.weekPts.some((v, w) => v >= R.weekGoals[w]),
@@ -170,6 +211,26 @@ const Logic = (() => {
       brain: (R.cat.reading || 0) >= 5,
       allsport: ['jickle', 'volo', 'soccer'].every(k => R.cat[k]),
       fire: R.bestStreak >= 7,
+      'three-days': streak >= 3,
+      weekender: loggedWeeks.some(week => week.weekend.size === 2),
+      'mix-it-up': loggedWeeks.some(week => week.cats.size >= 3),
+      'gym-five': counts.gym >= 5,
+      'ten-miles': runMiles + 1e-8 >= 10,
+      'first-bike': counts.bike >= 1,
+      'mma-three': counts.mma >= 3,
+      'two-safe': goalWeeks.size >= 2,
+      'ten-logs': valid.length >= 10,
+      'team-three': (counts.jickle || 0) + (counts.volo || 0) + (counts.soccer || 0) >= 3,
+      'gym-twenty': counts.gym >= 20,
+      marathon: runMiles + 1e-8 >= 26.2,
+      'bike-fifty': bikeMiles + 1e-8 >= 50,
+      'fight-camp': counts.mma >= 10,
+      'four-safe': bestStreakOf(goalWeeks) >= 4,
+      'all-rounder': Object.keys(counts).length >= 8,
+      'fifty-points': R.total >= 50,
+      'three-big': R.weekPts.filter((points, week) => points >= R.weekGoals[week] * 2).length >= 3,
+      'iron-week': loggedWeeks.some(week => week.gym >= 5),
+      'two-week-streak': streak >= 14,
     };
     return BADGES.filter(b => has[b.id]).map(b => b.id);
   }
@@ -361,8 +422,10 @@ const Logic = (() => {
     roundTwo(add, { members, calc, J, now, tz, w, S, clock, counted, week, people, pts, alive, firstWeek });
     if (hoat) {
       const h = byUsername.get(hoat.username);
-      if (h && pts(h) >= hoat.min) add('hoat', w, { pts: pts(h), who: h.id });
+      if (h && pts(h) >= calc.by[h.id].goal) add('hoat', w, { pts: pts(h), who: h.id });
     }
+    const [la] = people('la4');
+    if (la && pts(la) === ALIASES.dylan.points) add('la4', w, { pts: pts(la), who: la.id });
     return out;
   }
 
@@ -525,5 +588,5 @@ const Logic = (() => {
     return new Set(Object.values(wk).filter(s => s.id && !s.fraud).map(s => s.id));
   }
 
-  return { compute, season, mondayOf, addDays, dayKey, parseDay, weekIdx, draftProblems, zoned, jokes, insideJokesStarted, jokeCooldownStart, crossings, displayName, xmasPhase, xmasResults };
+  return { compute, season, mondayOf, addDays, dayKey, parseDay, weekIdx, draftProblems, zoned, jokes, insideJokesStarted, jokeCooldownStart, bypassJokeCooldown, crossings, displayName, xmasPhase, xmasResults };
 })();

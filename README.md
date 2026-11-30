@@ -88,9 +88,11 @@ The GTA clips (Grand Theft #1 through Partners in Crime) and the holidays can be
 
 **Voiding activities.** Members can void their own activity posts to remove that activity’s points. A commissioner voiding another member’s post marks it as fraud and sets that week’s score to zero.
 
-**La4:** while Dylan has exactly 4 points in a week, the app calls him La4 everywhere: the board, the feed, the roasts. It's display only (`ALIASES` in `js/config.js`).
+**LA:** Dylan goes by LA while he has exactly 4 weekly points. His LA stamp can trigger once per game week, including consecutive weeks.
 
-**Hoat Guarantee:** whenever Osim reaches 7 points in a week, a red rubber stamp with a thumbs up slams onto his screen. It then sits on his ring card, and a Hoat Guarantee card goes to the feed for everyone (tap the stamp to replay it).
+**Hoat Guarantee:** when Osim reaches his weekly goal and the stamp is off cooldown, it plays and a card goes to the Feed. Like other inside jokes, the Guarantee requires one full game week between appearances. LA is the weekly exception.
+
+**Badges:** the Classic, Momentum and Milestones pages have 10 badges each. Fifteen badges post to the Feed the first time a member earns them in a season. Badges already earned when Feed announcements went live are held in a baseline so they do not create retroactive posts.
 
 **The Monday Report:** a weekly recap made of 30 short clips in `assets/celebrations` (`recap-*`): an intro, Player of the Week, a strike for each member who took one (or Everybody Survived if nobody did), Dead Last and an outro. Every clip that shows a name has one version per member, because the standings aren't known until Sunday night. The app doesn't play them yet. It needs to play a list of clips back to back on Monday and record a `recap:<w>` event so each person sees it once. See [animations/README.md](animations/README.md#the-monday-report).
 
@@ -101,7 +103,7 @@ The settings live in `INSIDE_JOKES` and `HOAT` in `js/config.js` and match peopl
 - The Worker picks it the first time anyone opens the app that day (or on its scheduled run), from the points as they stood at midnight in the group's timezone. It saves it in the `roasts` table, one row per day, and the app gets it with the events as type `roast`, key `roast:YYYY-MM-DD`. Every phone shows that saved roast. Until it arrives, a phone shows its own pick, which comes out the same.
 - Each roast fits a situation (0 points on a Thursday, short on Sunday, a strike on Monday, a holiday...) and names whoever it fits. Roasts written for one person (Jake's mom, Ayaad's ironing, Gaurav's liquor runs, the Hoat Guarantee) go first when they fit. Special days win their day: the first roast, Thanksgiving, Black Friday, Christmas, New Year's Eve and Day, Groundhog Day, Valentine's Day and the last day.
 - Each roast airs once, numbered #1 to #100. The season has 119 days, so once nothing unused fits, the one that aired longest ago comes back, about someone new if possible, with a "Rerun" pill.
-- Members on an open injury report are left out. Weekly goals are per person (`weeklyGoalOverrides`), and La4 shows up as La4.
+- Members on an open injury report are left out. Weekly goals are per person (`weeklyGoalOverrides`), and Dylan appears as LA when the score used for the roast is exactly 4.
 - To edit, change `LIST` at the top of `js/jokes.js`. `WHEN` says when each situation is true. Changed words count as a new roast.
 - Publishing this needs D1 migration `drizzle/0010_roasts.sql`, which only adds the `roasts` table. `0007_roast_of_the_day` does nothing now: it used to rebuild the events table, which would wipe comment hearts and event reactions if it ran after 0008 and 0009.
 
