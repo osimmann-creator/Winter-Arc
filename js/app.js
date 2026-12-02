@@ -7,7 +7,7 @@ const App = (() => {
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const esc = s => String(s ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
   const wait = ms => new Promise(r => setTimeout(r, ms));
-  const S = { tab: 'home', board: 'week', messages: [], comments: {}, feedReactions: {}, activeInjuries: [], me: null, group: null, members: [], posts: [], events: [], calc: null, draft: null, ringFrom: null, busy: false,
+  const S = { tab: 'home', board: 'week', boardMetric: 'points', messages: [], comments: {}, feedReactions: {}, activeInjuries: [], me: null, group: null, members: [], posts: [], events: [], calc: null, draft: null, ringFrom: null, busy: false,
     acct: null, prefs: null, lastUser: '', profileTrail: [] };
   const pendingCommentHearts = new Set();
   const pendingFeedReactions = new Set();
@@ -482,12 +482,30 @@ const App = (() => {
   }
 
   /* ------------------------------------------------------------ leaderboard */
-  function boardRow(m, i, week, max) {
-    const R = S.calc.by[m.id], v = week ? R.thisWeek : R.total, min = R.goal, w = week ? Math.min(1, v / min) : max ? v / max : 0;
-    return `<li class="row${R.eliminated ? ' out' : ''}${m.id === S.me.id ? ' me' : ''}${i < 3 ? ' top' + (i + 1) : ''}" data-id="${m.id}">
-  <span class="rk">${i + 1}</span>
-  ${profileButton(m.id, `${avatar(m.id, 44)}<span class="who"><b>${esc(displayName(m))}${m.id === S.me.id ? ' <small>(you)</small>' : ''}</b><span class="bar${week && v >= min ? ' full' : ''}"><i style="--w:${(w * 100).toFixed(1)}%"></i></span></span>`, 'board-person')}
-  <div class="side"><b class="pts">${fmtPts(v)}</b>${R.eliminated ? '<span class="outtag">OUT</span>' : strikesHTML(R)}</div>
+  const milesText = miles => `${miles} mi`;
+  const paceText = seconds => seconds == null ? '–' : `${fmtPace(seconds)} /mi`;
+  const workoutsText = count => `${count} ${count === 1 ? 'workout' : 'workouts'}`;
+  const timedRunsText = ({ timedRuns, runs }) => `${timedRuns} of ${runs} ${runs === 1 ? 'run' : 'runs'} with pace`;
+  const BOARD_METRICS = {
+    points: { label: 'Points' },
+    workouts: { label: 'Most workouts', format: workoutsText },
+    miles: { label: 'Most total miles', format: milesText },
+    runMiles: { label: 'Most running miles', format: milesText },
+    bikeMiles: { label: 'Most cycling miles', format: milesText },
+    paceSeconds: { label: 'Fastest avg running pace', format: paceText },
+  };
+  function boardRow(m, rank, week, max, metric) {
+    const R = S.calc.by[m.id], stats = R.activity, stat = BOARD_METRICS[metric];
+    const v = week ? R.thisWeek : R.total, w = week ? Math.min(1, v / R.goal) : max ? v / max : 0;
+    const bar = `<span class="bar${week && v >= R.goal ? ' full' : ''}"><i style="--w:${(w * 100).toFixed(1)}%"></i></span>`;
+    const summary = metric === 'paceSeconds' ? timedRunsText(stats)
+      : metric === 'miles' ? `Run ${milesText(stats.runMiles)} · Bike ${milesText(stats.bikeMiles)}`
+      : metric === 'points' && !week ? `${workoutsText(stats.workouts)} · ${milesText(stats.miles)} total` : '';
+    return `<li class="row${R.eliminated ? ' out' : ''}${m.id === S.me.id ? ' me' : ''}${rank && rank <= 3 ? ' top' + rank : ''}" data-id="${m.id}">
+  <span class="rk">${rank ?? '–'}</span>
+  ${profileButton(m.id, `${avatar(m.id, 44)}<span class="who"><b>${esc(displayName(m))}${m.id === S.me.id ? ' <small>(you)</small>' : ''}</b>${metric === 'points' ? bar : ''}${summary ? `<small class="board-summary">${summary}</small>` : ''}</span>`, 'board-person')}
+  <div class="side">${stat.format ? `<b class="board-stat">${stat.format(stats[metric])}</b>`
+    : `<b class="pts">${fmtPts(v)}</b>${R.eliminated ? '<span class="outtag">OUT</span>' : strikesHTML(R)}`}</div>
 </li>`;
   }
   function podium(top) {
@@ -495,12 +513,30 @@ const App = (() => {
     return `<div class="podium" aria-label="Top three all-time">${order.map((m, i) => `<div class="pod p${n[i]}">${i === 1 ? '<span class="crown">' + Art.icon64('trophy') + '</span>' : ''}${profileButton(m.id, `${avatar(m.id, i === 1 ? 64 : 50)}<b>${esc(displayName(m))}</b>`, 'pod-person')}<span class="ppts">${fmtPts(S.calc.by[m.id].total)} pts</span><div class="blk" style="--h:${h[i]}px">${n[i]}</div></div>`).join('')}</div>`;
   }
   function vBoard() {
-    const C = S.calc, min = cfg().weeklyMin, week = S.board === 'week', list = week ? C.weekRank : C.allRank;
+    const C = S.calc, min = cfg().weeklyMin, week = S.board === 'week', metric = week ? 'points' : S.boardMetric;
+    const list = week ? C.weekRank : [...C.allRank];
+    const value = m => C.by[m.id].activity[metric];
+    if (metric === 'paceSeconds') list.sort((a, b) => (value(a) ?? Number.MAX_SAFE_INTEGER) - (value(b) ?? Number.MAX_SAFE_INTEGER));
+    else if (metric !== 'points') list.sort((a, b) => value(b) - value(a));
     const max = Math.max(min, ...list.map(m => (week ? C.by[m.id].thisWeek : C.by[m.id].total)));
+    let rank = 0;
+    const rows = list.map((m, index) => {
+      if (metric === 'points' || index === 0 || value(list[index - 1]) !== value(m)) rank = index + 1;
+      return boardRow(m, metric === 'points' || value(m) > 0 ? rank : null, week, max, metric);
+    });
+    const note = week ? `The standard goal is ${min} points. Miss your weekly goal and take a strike.`
+      : {
+        points: 'Survivors win the Winter Arc. If nobody survives, most all-time points wins.',
+        paceSeconds: 'Average pace is weighted by distance for runs with a recorded pace.',
+        workouts: 'Gym, runs, rides, MMA, Jickle, Volo and soccer count as workouts.',
+        miles: 'Total miles combine running and cycling.',
+      }[metric];
     return `<section class="screen boardS"><div class="screen-h"><h1>Leaderboard</h1>${seg('board', [['week', 'This week'], ['all', 'All-time']], S.board)}</div>
-  ${!week && list.length >= 3 ? podium(list.slice(0, 3)) : ''}
-  <ol class="board card">${list.map((m, i) => boardRow(m, i, week, max)).join('')}</ol>
-  <p class="note center">${week ? `The standard goal is ${min} points. Miss your weekly goal and take a strike.` : 'Survivors win the Winter Arc. If nobody survives, most all-time points wins.'}</p>
+  ${week ? '' : `<label class="board-metric card" for="boardMetric">Rank by <select id="boardMetric">${Object.entries(BOARD_METRICS).map(([key, option]) =>
+    `<option value="${key}"${key === metric ? ' selected' : ''}>${option.label}</option>`).join('')}</select></label>`}
+  ${!week && metric === 'points' && list.length >= 3 ? podium(list.slice(0, 3)) : ''}
+  <ol class="board card">${rows.join('')}</ol>
+  ${note ? `<p class="note center">${note}</p>` : ''}
 </section>`;
   }
   function flipBoard(update) {
@@ -557,11 +593,16 @@ const App = (() => {
     const { season: se, by } = S.calc, R = by[m.id], own = m.id === S.me.id;
     const posts = [...S.posts.filter(p => p.memberId === m.id), ...S.messages.filter(p => p.kind === 'text' && p.memberId === m.id)]
       .sort(newestFirst);
-    const runs = R.counted.filter(post => post.cat === 'run' && Logic.weekIdx(post.at, se.start, se.timezone) === se.idx);
-    const miles = runs.reduce((sum, post) => sum + post.miles, 0);
-    const timed = runs.filter(post => post.paceSeconds > 0);
-    const timedMiles = timed.reduce((sum, post) => sum + post.miles, 0);
-    const pace = timedMiles && Math.round(timed.reduce((sum, post) => sum + post.paceSeconds * post.miles, 0) / timedMiles);
+    const stats = R.activity;
+    const weekly = Logic.activityStats(R.counted.filter(post => post.cat === 'run' && Logic.weekIdx(post.at, se.start, se.timezone) === se.idx));
+    const pointsStats = [
+      [R.thisWeek, 'points this week'], [R.total, 'all-time points'], [R.strikes, R.strikes === 1 ? 'strike' : 'strikes'],
+      [R.safeWeeks, 'weeks safe'], [R.bestWeek, 'best week'],
+    ].filter(([value]) => value > 0);
+    const activityStats = [
+      ['Workouts', stats.workouts, String], ['Total miles', stats.miles, milesText],
+      ['Running miles', stats.runMiles, milesText], ['Cycling miles', stats.bikeMiles, milesText],
+    ].filter(([, value]) => value > 0);
     return `<section class="screen me" aria-labelledby="profileName">
   ${own ? '' : backBtn('profile-back', '')}
   <div class="card profile${own ? ' own' : ''}">
@@ -574,15 +615,17 @@ const App = (() => {
     </div>
     ${own ? `<button class="gear" data-act="account" aria-label="Account and settings">${ic('gear')}</button>` : ''}
   </div>
-  <div class="grid4">
-    <div class="tile"><b>${fmtPts(R.thisWeek)}</b><small>points this week</small></div>
-    <div class="tile"><b>${fmtPts(R.total)}</b><small>all-time points</small></div>
-    <div class="tile"><b>${R.strikes}</b><small>${R.strikes === 1 ? 'strike' : 'strikes'}</small></div>
-    <div class="tile"><b>${R.safeWeeks}</b><small>weeks safe</small></div>
-    <div class="tile"><b>${fmtPts(R.bestWeek)}</b><small>best week</small></div>
-    <div class="tile">${R.fav ? `<span class="mic big" style="--c:${CATS[R.fav].color}">${Art.icon64(R.fav)}</span>` : '<b>–</b>'}<small>${R.fav ? 'favorite: ' + esc(catName(R.fav)) : 'no favorite yet'}</small></div>
-  </div>
-  <div class="card"><h2>Running this week</h2><p class="kv"><b>${Number(miles.toFixed(2))} mi</b>${pace ? `<span>${fmtPace(pace)} /mi average${timed.length < runs.length ? ` · ${timed.length} of ${runs.length} runs` : ''}</span>` : '<span>Average pace available when logged</span>'}</p></div>
+  ${pointsStats.length || R.fav ? `<div class="grid4">
+    ${pointsStats.map(([value, label]) => `<div class="tile"><b>${fmtPts(value)}</b><small>${label}</small></div>`).join('')}
+    ${R.fav ? `<div class="tile"><span class="mic big" style="--c:${CATS[R.fav].color}">${Art.icon64(R.fav)}</span><small>favorite: ${esc(catName(R.fav))}</small></div>` : ''}
+  </div>` : ''}
+  ${activityStats.length || stats.paceSeconds ? `<section class="card activity-stats"><h2>All-time activity</h2>
+    <dl>
+      ${activityStats.map(([label, value, format]) => `<div><dt>${label}</dt><dd>${format(value)}</dd></div>`).join('')}
+      ${stats.paceSeconds ? `<div class="activity-pace"><dt>Avg running pace</dt><dd>${paceText(stats.paceSeconds)}<small>${timedRunsText(stats)}</small></dd></div>` : ''}
+    </dl>
+  </section>` : ''}
+  ${weekly.runMiles > 0 ? `<div class="card"><h2>Running this week</h2><p class="kv"><b>${milesText(weekly.runMiles)}</b>${weekly.paceSeconds ? `<span>${paceText(weekly.paceSeconds)} average${weekly.timedRuns < weekly.runs ? ` · ${weekly.timedRuns} of ${weekly.runs} runs` : ''}</span>` : ''}</p></div>` : ''}
   <div class="card"><h2>${own ? 'Your weeks' : 'Weekly points'}</h2>${historyChart(R, se)}</div>
   <section class="card" id="profileBadges" aria-label="Badges">${badgePages(R)}</section>
   ${own ? `<details class="card rules"><summary><h2>Official rules</h2>${ic('chevron', 'chev')}</summary>${rulesHTML()}</details>
@@ -1678,7 +1721,11 @@ const App = (() => {
     });
     document.addEventListener('change', async e => {
       const t = e.target;
-      if (t.id === 'photoInput') {
+      if (t.id === 'boardMetric' && Object.hasOwn(BOARD_METRICS, t.value)) {
+        S.boardMetric = t.value;
+        flipBoard(renderView);
+        $('#boardMetric').focus({ preventScroll: true });
+      } else if (t.id === 'photoInput') {
         const files = [...(t.files || [])], draft = S.draft;
         t.value = '';
         if (!files.length || !draft || draft.readingPhotos || S.busy) return;

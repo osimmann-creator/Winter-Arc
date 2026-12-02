@@ -123,6 +123,32 @@ const Logic = (() => {
     return best;
   }
 
+  const WORKOUTS = new Set(['gym', 'run', 'bike', 'mma', 'jickle', 'volo', 'soccer']);
+
+  function activityStats(posts) {
+    let workouts = 0, runs = 0, timedRuns = 0;
+    let runMiles = 0, bikeMiles = 0, timedMiles = 0, runSeconds = 0;
+    for (const { cat, miles, paceSeconds } of posts) {
+      if (WORKOUTS.has(cat)) workouts++;
+      if (cat === 'run') runs++;
+      if (!Number.isFinite(miles) || miles <= 0) continue;
+      if (cat === 'bike') bikeMiles += miles;
+      if (cat !== 'run') continue;
+      runMiles += miles;
+      if (Number.isFinite(paceSeconds) && paceSeconds > 0) {
+        timedRuns++;
+        timedMiles += miles;
+        runSeconds += paceSeconds * miles;
+      }
+    }
+    return {
+      workouts, runs, timedRuns,
+      runMiles: Number(runMiles.toFixed(2)), bikeMiles: Number(bikeMiles.toFixed(2)),
+      miles: Number((runMiles + bikeMiles).toFixed(2)),
+      paceSeconds: timedMiles ? Math.round(runSeconds / timedMiles) : null,
+    };
+  }
+
   function compute(members, posts, cfg, now = new Date()) {
     const S = season(cfg, now), by = {};
     const cappedPosts = cappedPostIds(posts, S.timezone);
@@ -170,6 +196,7 @@ const Logic = (() => {
       R.streak = streakOf(days, today); R.bestStreak = bestStreakOf(days);
       const fav = Object.entries(R.cat).sort((a, b) => b[1] - a[1])[0];
       R.fav = fav ? fav[0] : null;
+      R.activity = activityStats(R.counted);
       R.badges = badgesFor(R, cfg, S, now);
     }
     const alive = members.filter(m => !by[m.id].eliminated);
@@ -588,5 +615,5 @@ const Logic = (() => {
     return new Set(Object.values(wk).filter(s => s.id && !s.fraud).map(s => s.id));
   }
 
-  return { compute, season, mondayOf, addDays, dayKey, parseDay, weekIdx, draftProblems, zoned, jokes, insideJokesStarted, jokeCooldownStart, bypassJokeCooldown, crossings, displayName, xmasPhase, xmasResults };
+  return { activityStats, compute, season, mondayOf, addDays, dayKey, parseDay, weekIdx, draftProblems, zoned, jokes, insideJokesStarted, jokeCooldownStart, bypassJokeCooldown, crossings, displayName, xmasPhase, xmasResults };
 })();
