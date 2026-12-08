@@ -1,9 +1,10 @@
 import { useThree } from '@react-three/fiber';
 import { ThreeCanvas } from '@remotion/three';
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { AbsoluteFill, continueRender, delayRender, useCurrentFrame, useVideoConfig } from 'remotion';
+import { AbsoluteFill, cancelRender, continueRender, delayRender, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
 import * as THREE from 'three';
 import { SFX_FONT, TITLE_FONT } from '../../fonts';
+import { BlenderRig, RigView, faceMorphs, loadBlenderRig } from '../blender/rig';
 import { HallLights, TempleHall, templeBeams, templeMotes } from '../sets/TempleHall';
 import { WinterGym, WinterLights, winterAir } from '../sets/WinterGym';
 import { AirDef, Atmosphere, Burst, Glint } from './Atmosphere';
@@ -32,7 +33,11 @@ export type ClipDef<P> = {
   remap: (f: number) => number;
   camera: CamDef;
   state: (shot: Shot) => ClipState<P>;
-  Props?: React.FC<{ shot: Shot; pose: Pose; props: P }>;
+  Props?: React.FC<{ shot: Shot; pose: Pose; props: P; rig?: RigView }>;
+  /** 'blender': the Blender Flexander (public/flexander) instead of the kit's cartoon one */
+  character?: 'kit' | 'blender';
+  /** action times whose hand sockets the props need (e.g. where a toss starts), Blender Flexander only */
+  rigSamples?: number[];
   /** extra things drawn over the world before the effects (e.g. a polaroid) */
   Overlay?: React.FC<{ shot: Shot; scene: THREE.Scene; world: { scene: THREE.Scene; gl: THREE.WebGLRenderer } }>;
   bursts?: { burst: Burst; at: (pose: Pose, props: P) => THREE.Vector3[] }[];
@@ -89,7 +94,36 @@ const EnvCapture: React.FC<{ hide: React.RefObject<THREE.Object3D | null>[]; ove
   return null;
 };
 
-function World<P>({ def, f, debug }: { def: ClipDef<P>; f: number; debug: string }) {
+/** Pose the Blender Flexander for output frame f, running his skirt over the second before it so every frame comes out the same. */
+function poseBlender<P>(rig: BlenderRig, def: ClipDef<P>, f: number, st: ClipState<P>, pose: Pose) {
+  const at = (ff: number) => {
+    const tt = def.remap(Math.max(0, ff));
+    const s = def.state({ f: ff, t: tt, cam: cameraAt(def.camera, Math.max(0, ff)) });
+    return { body: s.body, pose: solve(s.body) };
+  };
+  const f0 = Math.max(0, f - 30);
+  const first = at(f0);
+  rig.pose(first.body, first.pose);
+  rig.flex.skirt.reset();
+  // the face eases between expressions: average the last three frames' morphs
+  const recent: Record<string, number>[] = [];
+  const steps = Math.round((f - f0) * 2);
+  for (let k = 1; k < steps; k++) {
+    const s = at(f0 + k / 2);
+    const m = faceMorphs(s.body.face);
+    if (k >= steps - 6) recent.push(m);
+    rig.pose(s.body, s.pose, m);
+    rig.flex.skirt.step(1 / 60);
+  }
+  recent.push(faceMorphs(st.body.face));
+  const morphs: Record<string, number> = {};
+  for (const m of recent) for (const [n, w] of Object.entries(m)) morphs[n] = (morphs[n] ?? 0) + w / recent.length;
+  rig.pose(st.body, pose, morphs);
+  rig.flex.skirt.step(steps > 0 ? 1 / 60 : 0);
+  return rig.read(pose);
+}
+
+function World<P>({ def, f, debug, rig }: { def: ClipDef<P>; f: number; debug: string; rig: BlenderRig | null }) {
   const size = useThree((s) => s.size);
   const gl = useThree((s) => s.gl);
   const worldScene = useThree((s) => s.scene);
@@ -107,15 +141,32 @@ function World<P>({ def, f, debug }: { def: ClipDef<P>; f: number; debug: string
         const f0 = frameOf(def.remap, b.burst.t0);
         const shot = { f: f0, t: b.burst.t0, cam: cameraAt(def.camera, f0) };
         const s0 = def.state(shot);
-        return b.at(solve(s0.body), s0.props);
+        const p0 = solve(s0.body);
+        if (!rig) return b.at(p0, s0.props);
+        rig.pose(s0.body, p0);
+        return b.at(rig.read(p0), s0.props);
       }),
-    [def],
+    [def, rig],
   );
+  // hand sockets at fixed moments (e.g. where a toss starts)
+  const samples = useMemo(() => {
+    const m = new Map<number, { L: { pos: THREE.Vector3; q: THREE.Quaternion }; R: { pos: THREE.Vector3; q: THREE.Quaternion } }>();
+    if (!rig) return m;
+    for (const t0 of def.rigSamples ?? []) {
+      const f0 = frameOf(def.remap, t0);
+      const s0 = def.state({ f: f0, t: t0, cam: cameraAt(def.camera, f0) });
+      rig.pose(s0.body, solve(s0.body));
+      m.set(t0, rig.sockets());
+    }
+    return m;
+  }, [def, rig]);
   const t = def.remap(f);
   const cam = cameraAt(def.camera, f);
   const shot: Shot = { f, t, cam };
   const st = def.state(shot);
-  const pose = solve(st.body);
+  const kitPose = solve(st.body);
+  const pose = rig ? poseBlender(rig, def, f, st, kitPose) : kitPose;
+  const rigView: RigView | undefined = rig ? { sockets: rig.sockets(), samples } : undefined;
   const fx = def.fx(f);
   const night = def.set === 'templeNight';
   const Props = def.Props;
@@ -135,10 +186,8 @@ function World<P>({ def, f, debug }: { def: ClipDef<P>; f: number; debug: string
         </>
       )}
       <EnvCapture hide={hide} overlay={overlay.scene} at={envAt} />
-      <group ref={character}>
-        <Flexander pose={pose} />
-      </group>
-      <group ref={things}>{Props && <Props shot={shot} pose={pose} props={st.props} />}</group>
+      <group ref={character}>{rig ? <primitive object={rig.root} /> : <Flexander pose={pose} />}</group>
+      <group ref={things}>{Props && <Props shot={shot} pose={pose} props={st.props} rig={rigView} />}</group>
       <group ref={air} visible={!debug.includes('noair')}>
         <Atmosphere f={f} t={t} height={size.height} sunBoost={fx.sun} camPos={cam.pos} air={airDef} bursts={(def.bursts ?? []).map((b) => b.burst)} origins={origins} glints={def.glints?.(shot, pose, st.props) ?? []} />
       </group>
@@ -159,13 +208,13 @@ export function makeClip<P>(def: ClipDef<P>): React.FC<{ debug?: string }> {
     const frame = useCurrentFrame();
     const { width, height } = useVideoConfig();
     // the cards paint their type onto canvases: wait for the fonts first
-    const [handle] = useState(() => delayRender('3D clip: fonts'));
+    const [handle] = useState(() => delayRender('3D clip: fonts and model'));
     const [ready, setReady] = useState(false);
+    const [rig, setRig] = useState<BlenderRig | null>(null);
     useEffect(() => {
-      Promise.all([document.fonts.load(`98px ${SFX_FONT}`), document.fonts.load(`98px "${TITLE_FONT}"`)]).then(
-        () => setReady(true),
-        () => setReady(true),
-      );
+      const model = def.character === 'blender' ? loadBlenderRig(staticFile('flexander/flexander.min.glb')).then(setRig, cancelRender) : Promise.resolve();
+      const fonts = Promise.all([document.fonts.load(`98px ${SFX_FONT}`), document.fonts.load(`98px "${TITLE_FONT}"`)]).catch(() => undefined);
+      Promise.all([model, fonts]).then(() => setReady(true));
     }, []);
     useEffect(() => {
       if (ready) continueRender(handle);
@@ -174,7 +223,7 @@ export function makeClip<P>(def: ClipDef<P>): React.FC<{ debug?: string }> {
       <AbsoluteFill style={{ background: '#1A0F12' }}>
         {ready && (
           <ThreeCanvas width={width} height={height} flat shadows="percentage" dpr={1} gl={{ antialias: false, stencil: false, powerPreference: 'high-performance' }} camera={{ fov: 36, near: 0.05, far: 80, position: [0, 1, 4] }}>
-            <World def={def} f={frame} debug={debug} />
+            <World def={def} f={frame} debug={debug} rig={rig} />
           </ThreeCanvas>
         )}
       </AbsoluteFill>

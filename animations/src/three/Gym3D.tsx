@@ -4,7 +4,7 @@ import { beastMode } from './clips/beastMode';
 import { boxJump } from './clips/boxJump';
 import { gainsShake } from './clips/gainsShake';
 import { hammerTime } from './clips/hammerTime';
-import { gunShow } from './clips/gunShow';
+import { gunShow, gunShowBlender } from './clips/gunShow';
 import { legDay } from './clips/legDay';
 import { mirrorCheck } from './clips/mirrorCheck';
 import { raiseTheBar } from './clips/raiseTheBar';
@@ -14,6 +14,8 @@ import { makeClip } from './kit/stage';
 // The 3D gym celebrations (gym-N-3d), one Remotion component per clip.
 export const BeastMode3D = makeClip(beastMode);
 export const GunShow3D = makeClip(gunShow);
+/** Gun Show with the Blender Flexander */
+export const GunShowBlender3D = makeClip(gunShowBlender);
 export const LegDay3D = makeClip(legDay);
 export const MirrorCheck3D = makeClip(mirrorCheck);
 export const AtlasMode3D = makeClip(atlasMode);
@@ -26,6 +28,7 @@ export const HammerTime3D = makeClip(hammerTime);
 export const CLIPS_3D: Record<string, React.FC<{ debug?: string }>> = {
   'gym-1-3d': BeastMode3D,
   'gym-2-3d': GunShow3D,
+  'gym-2-3d-blender': GunShowBlender3D,
   'gym-3-3d': LegDay3D,
   'gym-4-3d': AtlasMode3D,
   'gym-5-3d': MirrorCheck3D,

@@ -152,6 +152,18 @@ All ten gym celebrations have 3D versions, `gym-1-3d` … `gym-10-3d`, built wit
 | `src/three/kit/Plaque.tsx`, `RibbonCard.tsx` | The two end cards in 3D: the gym plaque and the ribbon with the points coin. |
 | `src/three/kit/Atmosphere.tsx`, `Post.tsx`, `camera.tsx`, `build.tsx`, `props.tsx`, `textures.ts` | Light shafts, dust and chalk; bloom, vignette and tone mapping; the camera; the reflective floor; dumbbells and other small props; painted textures. |
 
+### The Blender Flexander
+
+`GunShowBlender3D` (gym-2-3d-blender) is Gun Show with the realistic Flexander built in Blender (see FLEXANDER-3D.md in the project): the same set, camera, props, timing, sound and card, with the camera aimed about 20 cm higher for his height. Any clip can use him by adding `character: 'blender'` to its `ClipDef`.
+
+| Path | What it is |
+|---|---|
+| `public/flexander/flexander.min.glb` | The model, copied from `~/Winter Arc 3D/export` on Osim's Mac. |
+| `src/three/blender/flexander.js` | The model's own three.js module from the same folder, unchanged. It loads the model and runs the skirt cloth, the grips and the face shapes. |
+| `src/three/blender/rig.ts` | Drives his 53-joint skeleton from each frame of a clip. Every bone points the same way as in the cartoon pose. The legs are solved again so his feet land where the clip puts them. The hands, fingers, head, eyes and face follow along. Props go in his palm sockets. |
+
+After a new export from Blender, copy `flexander.min.glb` and `flexander.js` over these two files. The skirt is simulated over the second before each frame, so any frame renders the same on its own.
+
 Rendering needs WebGL in headless Chrome: `npx remotion render GunShow3D out/videos/gym-2-3d.mp4 --gl=swangle` (or `--gl=angle` on a machine with a GPU), or `ONLY="GunShow3D LegDay3D" ./scripts/build_app_assets.sh`. A clip takes 6–10 minutes on two CPU cores with SwiftShader. The `debug` prop (`noreflect`, `noair`, `noplatform`, `nocols`, `flatfloor`) switches parts of a set off when chasing a lighting problem.
 
 ## Sound
