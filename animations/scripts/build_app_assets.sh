@@ -27,6 +27,7 @@ BoxJump3D:gym-7-3d:3.9:0
 RopeStorm3D:gym-8-3d:3.9:0
 GainsShake3D:gym-9-3d:3.9:0
 HammerTime3D:gym-10-3d:3.9:0
+ZeusMode3D:gym-11-3d:3.9:0
 GunShow:gym-2:2.3:0
 LegDay:gym-3:2.55:0
 Atlas:gym-4:2.4:0

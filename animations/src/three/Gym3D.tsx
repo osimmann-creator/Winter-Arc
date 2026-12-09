@@ -9,6 +9,7 @@ import { legDay } from './clips/legDay';
 import { mirrorCheck } from './clips/mirrorCheck';
 import { raiseTheBar } from './clips/raiseTheBar';
 import { ropeStorm } from './clips/ropeStorm';
+import { zeusMode } from './clips/zeusMode';
 import { makeClip } from './kit/stage';
 
 // The 3D gym celebrations (gym-N-3d), one Remotion component per clip.
@@ -24,6 +25,8 @@ export const BoxJump3D = makeClip(boxJump);
 export const RopeStorm3D = makeClip(ropeStorm);
 export const GainsShake3D = makeClip(gainsShake);
 export const HammerTime3D = makeClip(hammerTime);
+/** Zeus Mode, made for the Blender Flexander */
+export const ZeusMode3D = makeClip(zeusMode);
 
 export const CLIPS_3D: Record<string, React.FC<{ debug?: string }>> = {
   'gym-1-3d': BeastMode3D,
@@ -37,6 +40,7 @@ export const CLIPS_3D: Record<string, React.FC<{ debug?: string }>> = {
   'gym-8-3d': RopeStorm3D,
   'gym-9-3d': GainsShake3D,
   'gym-10-3d': HammerTime3D,
+  'gym-11-3d': ZeusMode3D,
 };
 
 /** Half-size preview of any clip: --props='{"clip":"gym-3-3d"}'. */

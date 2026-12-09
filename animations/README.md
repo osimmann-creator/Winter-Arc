@@ -143,7 +143,7 @@ All ten gym celebrations have 3D versions, `gym-1-3d` … `gym-10-3d`, built wit
 
 | Path | What it is |
 |---|---|
-| `src/three/Gym3D.tsx` | One Remotion component per clip, plus `Preview3D` (half size, `--props='{"clip":"gym-4-3d"}'`). Compositions: `Gym3D` (gym-1-3d), `GunShow3D`, `LegDay3D`, `AtlasMode3D`, `MirrorCheck3D`, `RaiseTheBar3D`, `BoxJump3D`, `RopeStorm3D`, `GainsShake3D`, `HammerTime3D`, all 1080×2348. |
+| `src/three/Gym3D.tsx` | One Remotion component per clip, plus `Preview3D` (half size, `--props='{"clip":"gym-4-3d"}'`). Compositions: `Gym3D` (gym-1-3d), `GunShow3D`, `LegDay3D`, `AtlasMode3D`, `MirrorCheck3D`, `RaiseTheBar3D`, `BoxJump3D`, `RopeStorm3D`, `GainsShake3D`, `HammerTime3D`, `ZeusMode3D` (gym-11-3d, the Blender Flexander), all 1080×2348. |
 | `src/three/clips/*.tsx` | The clips. Each is a `ClipDef`: its set, camera keys, a `state(frame)` that poses Flexander and places the props, the bursts and glints, and the card. |
 | `src/three/kit/stage.tsx` | The shell every clip renders in: set and lights, an environment map of the empty set, Flexander, props, light shafts and chalk, the end card, the film finish. |
 | `src/three/kit/rig.ts`, `moves.ts` | The skeleton, two-bone IK for arms and legs, expressions on a timeline, arm poses in torso space (`ARMS`), time remaps (slow motion, freezes). |
@@ -155,6 +155,8 @@ All ten gym celebrations have 3D versions, `gym-1-3d` … `gym-10-3d`, built wit
 ### The Blender Flexander
 
 `GunShowBlender3D` (gym-2-3d-blender) is Gun Show with the realistic Flexander built in Blender (see FLEXANDER-3D.md in the project): the same set, camera, props, timing, sound and card, with the camera aimed about 20 cm higher for his height. Any clip can use him by adding `character: 'blender'` to its `ClipDef`.
+
+`ZeusMode3D` (gym-11-3d) is the first clip made for him: a night temple, a lightning bolt that strikes his raised fist, and a thunderbolt he hurls at the camera. The props follow his real palm socket (`rig.sockets`, `rig.samples`), so nothing is refitted by hand. Its lightning (camera-facing glow ribbons, crackling arcs, a gold thunderbolt prop) lives in `src/three/kit/Lightning.tsx`; the muscle `pump` is not available for the Blender model.
 
 | Path | What it is |
 |---|---|
