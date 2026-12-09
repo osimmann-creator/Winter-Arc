@@ -90,6 +90,8 @@ export class BlenderRig {
   private fingersRest: Record<'l' | 'r', [THREE.Bone, THREE.Quaternion, THREE.Quaternion, THREE.Quaternion][]>;
   /** vertical scale from the kit's body to this one (leg length ratio) */
   readonly kv: number;
+  /** real arm bone lengths and where the palm socket sits in the hand bone's rest frame, for reach mode */
+  private armGeo: Record<'l' | 'r', { upper: number; lower: number; sock: THREE.Vector3 }>;
 
   constructor(flex: Flexander) {
     this.flex = flex;
@@ -115,6 +117,15 @@ export class BlenderRig {
       return { upper, lower, foldU: fold(upper, lower, v(0, 0, 1)), foldL: fold(lower, upper.clone().negate(), v(0, 0, 1)), toElbow: lower.clone().negate(), palm };
     };
     this.armRest = { l: arm('l'), r: arm('r') };
+    const geo = (s: 'l' | 'r') => {
+      const sock = (s === 'l' ? flex.sockets.handL : flex.sockets.handR).getWorldPosition(v());
+      return {
+        upper: R[`upperarm_${s}`].p.distanceTo(R[`lowerarm_${s}`].p),
+        lower: R[`lowerarm_${s}`].p.distanceTo(R[`hand_${s}`].p),
+        sock: sock.sub(R[`hand_${s}`].p).applyQuaternion(R[`hand_${s}`].q.clone().invert()),
+      };
+    };
+    this.armGeo = { l: geo('l'), r: geo('r') };
     const leg = (s: 'l' | 'r') => {
       const thigh = dirOf(`thigh_${s}`, `calf_${s}`);
       const calf = dirOf(`calf_${s}`, `foot_${s}`);
@@ -167,20 +178,18 @@ export class BlenderRig {
       // shoulder
       const clav = torso.clone().multiply(new THREE.Quaternion().setFromAxisAngle(v(0, 0, 1), side * b.shrug * 0.16));
       this.setWorld(`clavicle_${s}`, clav.multiply(R[`clavicle_${s}`].q));
-      // arm: each bone points along the kit's, folding the same way
-      const A = this.armRest[s];
-      const d1 = k.elbow.clone().sub(k.shoulder).normalize();
-      const d2 = k.grip.clone().sub(k.elbow).normalize();
-      const anti = hand.pole.clone().negate();
-      const upperQ = frameMap(A.upper, A.foldU, d1, fold(d1, d2, anti)).multiply(R[`upperarm_${s}`].q);
-      let lowerQ = frameMap(A.lower, A.foldL, d2, fold(d2, d1.clone().negate(), anti)).multiply(R[`lowerarm_${s}`].q);
-      // hand: its own frame from the kit; half of any twist goes into the forearm
-      const natural = lowerQ.clone().multiply(R[`lowerarm_${s}`].q.clone().invert()).multiply(R[`hand_${s}`].q);
-      const handQ = this.handTarget(s, k, hand, natural);
-      const rel = handQ.clone().multiply(natural.clone().invert());
-      const axisPart = v(rel.x, rel.y, rel.z).projectOnVector(d2);
-      const twist = new THREE.Quaternion(axisPart.x, axisPart.y, axisPart.z, rel.w).normalize();
-      lowerQ = new THREE.Quaternion().slerp(twist, 0.5).multiply(lowerQ);
+      // arm: each bone points along the kit's, folding the same way; with reach, his own arm is bent to put the palm on the target
+      let d1 = k.elbow.clone().sub(k.shoulder).normalize();
+      let d2 = k.grip.clone().sub(k.elbow).normalize();
+      let te = k.elbow.clone().sub(k.grip).normalize();
+      const reach = hand.reach ?? 0;
+      if (reach > 0) {
+        const r = this.reachArm(s, hand, d1, d2, te, k.axis);
+        d1 = d1.lerp(r.d1, reach).normalize();
+        d2 = d2.lerp(r.d2, reach).normalize();
+        te = te.lerp(r.te, reach).normalize();
+      }
+      const { upperQ, lowerQ, handQ } = this.armQuats(s, d1, d2, te, hand, k.axis);
       this.setWorld(`upperarm_${s}`, upperQ);
       this.setWorld(`lowerarm_${s}`, lowerQ);
       this.setWorld(`hand_${s}`, handQ);
@@ -194,11 +203,12 @@ export class BlenderRig {
       const L = this.legRest[s];
       const foot = side > 0 ? b.feet.L : b.feet.R;
       const hip = this.hipOffset[s].clone().applyQuaternion(pelvisQ).add(pelvisAt);
-      const ankle = v(
+      let ankle = v(
         pelvisAt.x + (k.ankle.x - p.pelvis.x) * 0.91,
         R[`foot_${s}`].p.y + (k.ankle.y - SK.ankleH) * this.kv,
         pelvisAt.z + (k.ankle.z - p.pelvis.z),
       );
+      if (foot.goal) ankle = ankle.lerp(foot.goal, foot.goalW ?? 1);
       const pole = (foot.pole ?? kneePole(side)).clone();
       const { mid: knee, end } = twoBone(hip, ankle, this.len.thigh, this.len.calf, pole);
       const t1 = knee.clone().sub(hip).normalize();
@@ -218,16 +228,51 @@ export class BlenderRig {
     this.root.updateMatrixWorld(true);
   }
 
+  /** Upper arm, forearm and hand world rotations for bones pointing along d1 / d2, the hand turned toward `te` (wrist to elbow). */
+  private armQuats(s: 'l' | 'r', d1: THREE.Vector3, d2: THREE.Vector3, te: THREE.Vector3, hand: HandSpec, axis: THREE.Vector3) {
+    const R = this.rest;
+    const A = this.armRest[s];
+    const anti = hand.pole.clone().negate();
+    const upperQ = frameMap(A.upper, A.foldU, d1, fold(d1, d2, anti)).multiply(R[`upperarm_${s}`].q);
+    let lowerQ = frameMap(A.lower, A.foldL, d2, fold(d2, d1.clone().negate(), anti)).multiply(R[`lowerarm_${s}`].q);
+    // hand: its own frame from the kit; half of any twist goes into the forearm
+    const natural = lowerQ.clone().multiply(R[`lowerarm_${s}`].q.clone().invert()).multiply(R[`hand_${s}`].q);
+    const handQ = this.handTarget(s, te, axis, hand, natural);
+    const rel = handQ.clone().multiply(natural.clone().invert());
+    const axisPart = v(rel.x, rel.y, rel.z).projectOnVector(d2);
+    const twist = new THREE.Quaternion(axisPart.x, axisPart.y, axisPart.z, rel.w).normalize();
+    lowerQ = new THREE.Quaternion().slerp(twist, 0.5).multiply(lowerQ);
+    return { upperQ, lowerQ, handQ };
+  }
+
+  /** His own arm bent so the palm socket lands on hand.at: shoulder joint from the bones posed so far, elbow toward the pole. */
+  private reachArm(s: 'l' | 'r', hand: HandSpec, kd1: THREE.Vector3, kd2: THREE.Vector3, kte: THREE.Vector3, axis: THREE.Vector3) {
+    this.root.updateMatrixWorld(true);
+    const S = this.bones[`upperarm_${s}`].getWorldPosition(v());
+    const g = this.armGeo[s];
+    let d1 = kd1.clone();
+    let d2 = kd2.clone();
+    let te = kte.clone();
+    for (let i = 0; i < 3; i++) {
+      const { handQ } = this.armQuats(s, d1, d2, te, hand, axis);
+      const wrist = (hand.goal ?? hand.at).clone().sub(g.sock.clone().applyQuaternion(handQ));
+      const { mid, end } = twoBone(S, wrist, g.upper, g.lower, hand.pole);
+      d1 = mid.clone().sub(S).normalize();
+      d2 = end.clone().sub(mid).normalize();
+      te = mid.clone().sub(end).normalize();
+    }
+    return { d1, d2, te };
+  }
+
   /** The hand's world rotation: toward the elbow and out of the palm as the kit has them (the grip's sign is the one that twists the wrist least). */
-  private handTarget(s: 'l' | 'r', k: Side, hand: HandSpec, natural: THREE.Quaternion) {
+  private handTarget(s: 'l' | 'r', toElbow: THREE.Vector3, axisIn: THREE.Vector3, hand: HandSpec, natural: THREE.Quaternion) {
     const A = this.armRest[s];
     const R = this.rest[`hand_${s}`].q;
-    const toElbow = k.elbow.clone().sub(k.grip).normalize();
     if (hand.palm) {
       const palm = hand.palm.clone().normalize();
       return frameMap(A.palm, A.toElbow, palm, toElbow).multiply(R);
     }
-    const axis = k.axis.clone().normalize();
+    const axis = axisIn.clone().normalize();
     const y = toElbow.clone().addScaledVector(axis, -toElbow.dot(axis)).normalize();
     const across = new THREE.Vector3().crossVectors(axis, y);
     const options = [across, across.clone().negate()].map((palm) => frameMap(A.toElbow, A.palm, toElbow, palm).multiply(R));

@@ -3,8 +3,10 @@ import * as THREE from 'three';
 import { E, Key, clamp, keys, lerp, noise1, rng, seg } from '../kit/math';
 import { ARMS, handFrom, v } from '../kit/moves';
 import { glintTexture, softDot } from '../kit/textures';
-import { BodySpec, HandSpec, Pose, SK, faceTimeline, lookAt, solve } from '../kit/rig';
+import { BodySpec, HandSpec, Pose, SK, faceTimeline, lookAt, shoulderLocal, solve, torsoQuat } from '../kit/rig';
 import { ClipDef, Shot, hit } from '../kit/stage';
+import { Socket } from '../blender/rig';
+import { ARM_RATIO, REAL_ARMS, higher, kitY, realPelvis, reachHands } from './blender';
 
 // gym-4-3d · Atlas Mode (Atlas.tsx), in the temple hall at night: he heaves
 // a stone celestial globe off the platform, push-presses it overhead (51),
@@ -44,13 +46,13 @@ const FINGER = (t: number) => {
   return base;
 };
 
-type Props = { center: THREE.Vector3; spin: number; scale: number; glow: number; t: number; f: number; cam: THREE.Vector3; flying: boolean };
+type Props = { center: THREE.Vector3; spin: number; scale: number; glow: number; t: number; f: number; cam: THREE.Vector3; flying: boolean; release?: THREE.Vector3; fw?: number };
 
-const contact = (center: THREE.Vector3, s: 1 | -1, t: number) => {
+const contact = (center: THREE.Vector3, s: 1 | -1, t: number, r = R) => {
   const a = lerp(75, 41, E.sine(seg(t, 32, PRESS))) * (Math.PI / 180);
   const b = lerp(0.42, 0, E.sine(seg(t, 34, PRESS)));
   const n = v(s * Math.sin(a) * Math.cos(b), -Math.cos(a), -Math.sin(a) * Math.sin(b));
-  return { at: center.clone().addScaledVector(n, R + 0.025), palm: n.clone().negate() };
+  return { at: center.clone().addScaledVector(n, r + 0.025), palm: n.clone().negate() };
 };
 
 const flightPoint = (t: number, p0: THREE.Vector3) => {
@@ -349,7 +351,7 @@ export const atlasMode: ClipDef<Props> = {
   Props: ({ props }) => {
     const trail = useMemo(() => [] as THREE.Vector3[], []);
     trail.length = 0;
-    if (props.flying) for (let i = 0; i < 12; i++) trail.push(flightPoint(Math.max(RELEASE, props.t - i * 0.8), releaseAt));
+    if (props.flying) for (let i = 0; i < 12; i++) trail.push(flightPoint(Math.max(RELEASE, props.t - i * 0.8), props.release ?? releaseAt));
     return (
       <>
         <Globe center={props.center} spin={props.spin} scale={props.scale} glow={props.glow} visible={props.t < ARRIVE} />
@@ -372,4 +374,99 @@ export const atlasMode: ClipDef<Props> = {
   ],
   card: { kind: 'plaque', theme: 'atlas', title: 'ATLAS MODE', start: 105 },
   fx: (f) => ({ bloom: 1.0 + 0.6 * hit(f, PRESS, 4) + 0.8 * hit(f, ARRIVE, 6), aberration: 0.3 * hit(f, PRESS, 3), exposure: 1 + 0.1 * hit(f, ARRIVE, 5), sun: 1 }),
+};
+
+// ---------------------------------------------------------------- Blender Flexander
+// His arms are 0.86x the kit's, so the globe is too (its radius, and where it
+// sits against his shoulders). Everything about the globe is worked out from
+// the kit's pose relative to the shoulders and put on his real shoulders; his
+// pelvis drops for the pick-up until the globe's bottom touches the floor.
+const A = ARM_RATIO;
+const RR = R * A;
+const FINGER_TIP = 0.121; // his palm to the end of the raised index finger
+/** the end of his index finger in the palm socket's own space (measured on the model) */
+const FT = v(-0.023, -0.119, 0.009);
+const tipOf = (s: Socket) => FT.clone().applyQuaternion(s.q).add(s.pos);
+
+const real = (t: number, camAz: number) => {
+  const dipAt = (tt: number) => {
+    const mm = moment(tt, 0);
+    const kq = torsoQuat(mm.body.torso);
+    const sh = (pel: THREE.Vector3, y: number, z: number) => pel.clone().add(v(0, y + mm.body.shrug * 0.055, z).applyQuaternion(kq));
+    const c0 = sh(realPelvis(mm.body.pelvis), REAL_ARMS.shoulderY, REAL_ARMS.shoulderZ).add(mm.center.clone().sub(sh(mm.body.pelvis, SK.shoulderY, SK.shoulderZ)).multiplyScalar(A));
+    return c0.y - (RR + A * (mm.center.y - R));
+  };
+  const dip = t < 19 ? dipAt(t) : dipAt(19) * (1 - E.sine(seg(t, 19, 34)));
+  const m = moment(t, camAz);
+  const kb = m.body;
+  const kq = torsoQuat(kb.torso);
+  const P = realPelvis(kb.pelvis);
+  P.y -= dip;
+  const mid = (pel: THREE.Vector3, y: number, z: number) => pel.clone().add(v(0, y + kb.shrug * 0.055, z).applyQuaternion(kq));
+  const kitMid = mid(kb.pelvis, SK.shoulderY, SK.shoulderZ);
+  const realMid = mid(P, REAL_ARMS.shoulderY, REAL_ARMS.shoulderZ);
+  const relMid = (at: THREE.Vector3) => realMid.clone().add(at.clone().sub(kitMid).multiplyScalar(A));
+  const realSh = (s: 1 | -1) => P.clone().add(v(s * REAL_ARMS.shoulderX, REAL_ARMS.shoulderY + kb.shrug * 0.055, REAL_ARMS.shoulderZ).applyQuaternion(kq));
+  const kitSh = (s: 1 | -1) => kb.pelvis.clone().add(shoulderLocal(s, kb.shrug).applyQuaternion(kq));
+  const rel = (at: THREE.Vector3, s: 1 | -1) => realSh(s).add(at.clone().sub(kitSh(s)).multiplyScalar(A));
+
+  const body: BodySpec = { ...kb, pelvis: v(kb.pelvis.x, kitY(P.y), kb.pelvis.z) };
+  let center = relMid(m.center);
+  let gL: THREE.Vector3;
+  let gR: THREE.Vector3;
+  if (t <= PRESS) {
+    // carried a little lower at the chest so his face shows over the top
+    center.y -= 0.09 * E.sine(seg(t, 24, 33)) * (1 - E.sine(seg(t, 40, PRESS)));
+    gL = contact(center, 1, t, RR).at;
+    gR = contact(center, -1, t, RR).at;
+  } else {
+    const k = E.sine(seg(t, PRESS + 1, 64));
+    const held = relMid(v(0, 2.2, 0.04));
+    const hip = reachHands({ ...body, hands: { L: handFrom(body.pelvis, body.torso, ARMS.hips, 1), R: handFrom(body.pelvis, body.torso, ARMS.hips, -1) } });
+    gL = contact(held, 1, PRESS, RR).at.lerp(hip.hands.L.goal!, k);
+    gR = t > RELEASE ? rel(kb.hands.R.at, -1) : contact(held, -1, PRESS, RR).at.lerp(rel(FINGER(t), -1), k);
+    const dir = gR.clone().sub(realSh(-1)).normalize();
+    const onFinger = gR.clone().addScaledVector(dir, FINGER_TIP).add(v(0, RR + 0.004, 0));
+    center = held.clone().lerp(onFinger, E.sine(seg(t, PRESS + 2, 64)));
+  }
+  const goal = (h: HandSpec, g: THREE.Vector3): HandSpec => ({ ...h, reach: 1, goal: g });
+  body.hands = { L: goal(kb.hands.L, gL), R: goal(kb.hands.R, gR) };
+  return { body, center };
+};
+
+let RELEASE_REAL: THREE.Vector3 | null = null;
+const releaseReal = () => (RELEASE_REAL ??= real(RELEASE, 0).center);
+
+export const atlasModeBlender: ClipDef<Props> = {
+  ...atlasMode,
+  id: 'gym-4-3d-blender',
+  character: 'blender',
+  rigSamples: [RELEASE],
+  state: ({ t, f, cam }) => {
+    const m = real(t, cam.az);
+    const glow = E.sine(seg(t, 53, 68)) * (1 - seg(t, RELEASE + 1, ARRIVE)) + 0.35 * seg(t, RELEASE, RELEASE + 3) * (1 - seg(t, ARRIVE - 4, ARRIVE));
+    const flying = t > RELEASE;
+    const center = flying ? flightPoint(t, releaseReal()) : m.center;
+    const scale = (flying ? lerp(1, 0.05, E.in(seg(t, RELEASE, ARRIVE))) : 1) * A;
+    const fw = t > PRESS + 2 && !flying ? E.sine(seg(t, PRESS + 2, 64)) : 0;
+    return { body: m.body, props: { center, spin: (keys(spinDeg, t) * Math.PI) / 180, scale, glow, t, f, cam: cam.pos, flying, release: releaseReal(), fw } };
+  },
+  camera: { ...atlasMode.camera, keys: { ...atlasMode.camera.keys, y: higher(atlasMode.camera.keys.y, 1.12), ty: higher(atlasMode.camera.keys.ty, 1.12), dist: higher(atlasMode.camera.keys.dist, 1.06) } },
+  bursts: atlasMode.bursts!.map((b, i) => (i === 3 ? { ...b, at: () => [releaseReal().clone()] } : b)),
+  // the globe rests on the end of his real finger (read off the palm socket), and leaves from it
+  Props: ({ props, rig }) => {
+    const trail = useMemo(() => [] as THREE.Vector3[], []);
+    const top = v(0, RR + 0.004, 0);
+    const sample = rig?.samples.get(RELEASE);
+    const release = sample ? tipOf(sample.R).add(top) : props.release ?? releaseAt;
+    const center = props.flying ? flightPoint(props.t, release) : rig && props.fw ? props.center.clone().lerp(tipOf(rig.sockets.R).add(top), props.fw) : props.center;
+    trail.length = 0;
+    if (props.flying) for (let i = 0; i < 12; i++) trail.push(flightPoint(Math.max(RELEASE, props.t - i * 0.8), release));
+    return (
+      <>
+        <Globe center={center} spin={props.spin} scale={props.scale} glow={props.glow} visible={props.t < ARRIVE} />
+        <NewStar t={props.t} cam={props.cam} trail={trail} flying={props.flying} />
+      </>
+    );
+  },
 };

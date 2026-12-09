@@ -108,9 +108,11 @@ export const ik = (root: THREE.Vector3, target: THREE.Vector3, a: number, b: num
 
 export type HandShape = 'grip' | 'fist' | 'open' | 'point';
 /** at: middle of the hand; axis: what the fist closes around, pointing away from the body (or across the palm); pole: where the elbow points. */
-export type HandSpec = { at: THREE.Vector3; axis: THREE.Vector3; shape: HandShape; pole: THREE.Vector3; palm?: THREE.Vector3 };
+/** reach (Blender Flexander only, 0..1): put his real palm exactly on `goal` (a spot in the real body's world; `at` when none), bending his own arm, instead of copying the kit's arm direction. */
+export type HandSpec = { at: THREE.Vector3; axis: THREE.Vector3; shape: HandShape; pole: THREE.Vector3; palm?: THREE.Vector3; reach?: number; goal?: THREE.Vector3 };
 /** at: the ankle; pitch lifts the heel (rotates about the ball of the foot); pole: where the knee points. */
-export type FootSpec = { at: THREE.Vector3; yaw: number; pitch: number; pole?: THREE.Vector3 };
+/** `goal` (Blender Flexander only): where his real ankle goes in the world, blended in by `goalW` (0..1, default 1): for poses the kit's shorter legs cannot reach (the splits). */
+export type FootSpec = { at: THREE.Vector3; yaw: number; pitch: number; pole?: THREE.Vector3; goal?: THREE.Vector3; goalW?: number };
 
 export type BodySpec = {
   pelvis: THREE.Vector3;

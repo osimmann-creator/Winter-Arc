@@ -840,3 +840,7 @@ for _m in ('osim', 'amaan', 'ayaad', 'connor', 'dean', 'dylan', 'gaurav', 'jake'
     CUES['recap-mvp-' + _m] = RECAP_MVP
     CUES['recap-strike-' + _m] = RECAP_STRIKE
     CUES['recap-last-' + _m] = RECAP_LAST
+
+# the Blender-Flexander versions of the gym clips keep their cartoon versions' timing, so they share its sound
+for _n in (1, 3, 4, 5, 6, 7, 8, 9, 10):
+    CUES['gym-%d-3d-blender' % _n] = CUES['gym-%d-3d' % _n]

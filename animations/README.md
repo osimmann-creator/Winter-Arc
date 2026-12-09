@@ -143,7 +143,7 @@ All ten gym celebrations have 3D versions, `gym-1-3d` … `gym-10-3d`, built wit
 
 | Path | What it is |
 |---|---|
-| `src/three/Gym3D.tsx` | One Remotion component per clip, plus `Preview3D` (half size, `--props='{"clip":"gym-4-3d"}'`). Compositions: `Gym3D` (gym-1-3d), `GunShow3D`, `LegDay3D`, `AtlasMode3D`, `MirrorCheck3D`, `RaiseTheBar3D`, `BoxJump3D`, `RopeStorm3D`, `GainsShake3D`, `HammerTime3D`, `ZeusMode3D` (gym-11-3d, the Blender Flexander), all 1080×2348. |
+| `src/three/Gym3D.tsx` | One Remotion component per clip, plus `Preview3D` (half size, `--props='{"clip":"gym-4-3d"}'`). Compositions: `Gym3D` (gym-1-3d), `GunShow3D`, `LegDay3D`, `AtlasMode3D`, `MirrorCheck3D`, `RaiseTheBar3D`, `BoxJump3D`, `RopeStorm3D`, `GainsShake3D`, `HammerTime3D`, `ZeusMode3D` (gym-11-3d, the Blender Flexander), and the Blender Flexander versions of the ten gym clips, `GunShowBlender3D`, `BeastModeBlender3D`, `LegDayBlender3D`, `AtlasModeBlender3D`, `MirrorCheckBlender3D`, `RaiseTheBarBlender3D`, `BoxJumpBlender3D`, `RopeStormBlender3D`, `GainsShakeBlender3D` and `HammerTimeBlender3D` (ids `gym-N-3d-blender`), all 1080×2348. |
 | `src/three/clips/*.tsx` | The clips. Each is a `ClipDef`: its set, camera keys, a `state(frame)` that poses Flexander and places the props, the bursts and glints, and the card. |
 | `src/three/kit/stage.tsx` | The shell every clip renders in: set and lights, an environment map of the empty set, Flexander, props, light shafts and chalk, the end card, the film finish. |
 | `src/three/kit/rig.ts`, `moves.ts` | The skeleton, two-bone IK for arms and legs, expressions on a timeline, arm poses in torso space (`ARMS`), time remaps (slow motion, freezes). |
@@ -157,6 +157,14 @@ All ten gym celebrations have 3D versions, `gym-1-3d` … `gym-10-3d`, built wit
 `GunShowBlender3D` (gym-2-3d-blender) is Gun Show with the realistic Flexander built in Blender (see FLEXANDER-3D.md in the project): the same set, camera, props, timing, sound and card, with the camera aimed about 20 cm higher for his height. Any clip can use him by adding `character: 'blender'` to its `ClipDef`.
 
 `ZeusMode3D` (gym-11-3d) is the first clip made for him: a night temple, a lightning bolt that strikes his raised fist, and a thunderbolt he hurls at the camera. The props follow his real palm socket (`rig.sockets`, `rig.samples`), so nothing is refitted by hand. Its lightning (camera-facing glow ribbons, crackling arcs, a gold thunderbolt prop) lives in `src/three/kit/Lightning.tsx`; the muscle `pump` is not available for the Blender model.
+
+All ten gym clips have a Blender version (`gym-1-3d-blender` to `gym-10-3d-blender`, one composition each in `Gym3D.tsx`, sound aliases in `sound/cues.py` with the same timing as the cartoon clips). The cartoon clips and the app are untouched; the app still plays the cartoon ones, and the new clips are for `scripts/upload-media.mjs` when Osim wants them online. The clips were authored for the kit's body (legs 0.62, arms 0.77), but his legs are 1.53x as long (`KV`) and his arms about 0.86x (`ARM_RATIO`), so each Blender version is a few lines on top of the original clip's `state` (shared helpers in `src/three/clips/blender.ts`):
+
+- **Reach mode:** a hand that holds something gets `reach` (0 to 1) and a real world `goal`, and his own shorter arm puts the palm there (`reachHands(b, w, w, 'torso' | 'shoulder')` for hands that follow his body, `relFrame(b)` to hold a bar, globe or hammer the same way against his shoulders).
+- **Real heights:** anything at a fixed height in the world (a bar, a box, the floor) is authored in real metres: `kitY(y)` gives the kit pelvis height for a real one, and `FootSpec.goal` puts an ankle exactly where it belongs (the splits, standing on a box). A pelvis dip lets a bar or globe touch the floor.
+- **Skirt:** `SkirtCloth` has a floor, so the skirt lies flat in the splits and the squats.
+- **Camera:** `higher()` and `lifted()` raise the kit camera keys for his taller body.
+- **Not available:** the muscle `pump` of the cartoon body.
 
 | Path | What it is |
 |---|---|

@@ -253,7 +253,7 @@ function applyWorld(obj, off) {
 
 // ---------------------------------------------------------------- skirt cloth
 export class SkirtCloth {
-  constructor(root, { K = 56, J = 12, margin = 0.03 } = {}) {
+  constructor(root, { K = 56, J = 12, margin = 0.03, floor = 0 } = {}) {
     let src = null;
     root.traverse(o => { if (o.isSkinnedMesh && o.material && o.material.name === 'Flexander_Skirt') src = o; });
     this.pelvis = root.getObjectByName('pelvis');
@@ -300,7 +300,7 @@ export class SkirtCloth {
       if (j < J - 1) this.Lv[k * J + j] = dist(k * J + j, k * J + j + 1);
       this.Lh[k * J + j] = dist(k * J + j, ((k + 1) % K) * J + j);
     }
-    Object.assign(this, { K, J, N, n, margin, loc, nloc, k0, j0, fk, fj, nodeLoc });
+    Object.assign(this, { K, J, N, n, margin, floor, loc, nloc, k0, j0, fk, fj, nodeLoc });
     this.stiff = Array.from({ length: J }, (_, j) => (j === 0 ? 1 : 0.36 - 0.29 * (j - 1) / (J - 2)));
     this.pos = new Float32Array(N * 3); this.prev = new Float32Array(N * 3); this.tgt = new Float32Array(N * 3);
     this.F = new THREE.Matrix4(); this.FN = new THREE.Matrix3();
@@ -321,6 +321,17 @@ export class SkirtCloth {
     for (let i = 0; i < N; i++) for (let s = 0; s < S; s++) {
       const c = this.spheres[s].c;
       this.rest0[i * S + s] = Math.hypot(this.pos[i * 3] - c.x, this.pos[i * 3 + 1] - c.y, this.pos[i * 3 + 2] - c.z);
+    }
+    // which side of each sphere every node sits on at rest, in the thigh bone's own frame: a leg swung hard through the cloth must not leave it behind the leg
+    this.restDir = new Float32Array(N * S * 3);
+    const rd = new THREE.Vector3(), qi = new THREE.Quaternion();
+    for (let s = 0; s < S; s++) {
+      qi.copy(this.spheres[s].q).invert();
+      for (let i = 0; i < N; i++) {
+        rd.set(this.pos[i * 3] - this.spheres[s].c.x, this.pos[i * 3 + 1] - this.spheres[s].c.y, this.pos[i * 3 + 2] - this.spheres[s].c.z);
+        if (rd.lengthSq() < 1e-10) rd.set(0, 0, 1);
+        rd.normalize().applyQuaternion(qi).toArray(this.restDir, (i * S + s) * 3);
+      }
     }
 
     const geo = new THREE.BufferGeometry();
@@ -345,7 +356,7 @@ export class SkirtCloth {
     const v = new THREE.Vector3();
     for (let i = 0; i < this.N; i++) v.fromArray(this.nodeLoc, i * 3).applyMatrix4(this.F).toArray(this.tgt, i * 3);
   }
-  _spheres() { for (const s of this.spheres) s.c.copy(s.local).applyMatrix4(s.bone.matrixWorld); }
+  _spheres() { for (const s of this.spheres) { s.c.copy(s.local).applyMatrix4(s.bone.matrixWorld); s.q = s.q || new THREE.Quaternion(); s.bone.getWorldQuaternion(s.q); } }
 
   reset() {
     if (!this.ok) return;
@@ -366,16 +377,30 @@ export class SkirtCloth {
   }
 
   _collide() {
-    const { K, J, pos, spheres, rest0, margin } = this, S = spheres.length;
+    const { K, J, pos, spheres, rest0, restDir, margin } = this, S = spheres.length;
+    const rd = this._rd || (this._rd = new THREE.Vector3());
     for (let s = 0; s < S; s++) {
-      const { c, r } = spheres[s];
+      const { c, r, q } = spheres[s];
       for (let k = 0; k < K; k++) for (let j = 1; j < J; j++) {
         const node = k * J + j, i = node * 3;
         const dx = pos[i] - c.x, dy = pos[i + 1] - c.y, dz = pos[i + 2] - c.z;
         const d = Math.hypot(dx, dy, dz);
         const allow = Math.min(r + margin, rest0[node * S + s] - 0.002);
-        if (d < allow && d > 1e-6) { const f = allow / d; pos[i] = c.x + dx * f; pos[i + 1] = c.y + dy * f; pos[i + 2] = c.z + dz * f; }
+        if (d < allow) {
+          let ux = d > 1e-6 ? dx / d : 0, uy = d > 1e-6 ? dy / d : 0, uz = d > 1e-6 ? dz / d : 1;
+          // carried through the sphere to its far side (a fast leg): put it back on the side it sits on at rest
+          const b = (node * S + s) * 3;
+          rd.set(restDir[b], restDir[b + 1], restDir[b + 2]).applyQuaternion(q);
+          if (ux * rd.x + uy * rd.y + uz * rd.z < 0.2) { ux = rd.x; uy = rd.y; uz = rd.z; }
+          pos[i] = c.x + ux * allow; pos[i + 1] = c.y + uy * allow; pos[i + 2] = c.z + uz * allow;
+        }
       }
+    }
+    // the floor: a hem swung down past it (splits, a hard landing) lies on it and keeps no speed into it
+    const fy = this.floor + 0.012, prev = this.prev;
+    for (let k = 0; k < K; k++) for (let j = 1; j < J; j++) {
+      const i = (k * J + j) * 3;
+      if (pos[i + 1] < fy) { pos[i + 1] = fy; prev[i + 1] = fy; prev[i] += (pos[i] - prev[i]) * 0.4; prev[i + 2] += (pos[i + 2] - prev[i + 2]) * 0.4; }
     }
   }
 

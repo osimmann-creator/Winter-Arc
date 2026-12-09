@@ -1,8 +1,10 @@
 import * as THREE from 'three';
 import { Barbell } from '../kit/Barbell';
 import { E, Key, clamp, keys, lerp, noise1, seg } from '../kit/math';
-import { SK, faceTimeline, headPoint, lookAt, makeRemap, toWorld, torsoQuat } from '../kit/rig';
-import { ClipDef, hit } from '../kit/stage';
+import { BodySpec, SK, faceTimeline, headPoint, lookAt, makeRemap, shoulderLocal, toWorld, torsoQuat } from '../kit/rig';
+import { ClipDef, Shot, hit } from '../kit/stage';
+import { ARM_RATIO, REAL_ARMS, higher, kitY, realPelvis } from './blender';
+const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
 // gym-1-3d · Beast Mode: the clean and jerk from BeastMode.tsx. Same beats
 // (pull from 22, catch ~50, dip 68, lockout 76), a slow-motion arc through
@@ -149,3 +151,61 @@ export const beastMode: ClipDef<Props> = {
   },
 };
 
+
+// ---------------------------------------------------------------- Blender Flexander
+// His arms are 0.86x the kit's, so the bar and the hands are kept at the same
+// angles off his shoulders at his reach (straight arms stay straight, the rack
+// stays on the chest, the lockout is overhead). His pelvis drops for the setup
+// until the plates touch the floor (a deeper start, hips low), rising to the
+// kit's by the top of the pull.
+const A = ARM_RATIO;
+
+const frame = (kb: BodySpec, dip: number) => {
+  const q = torsoQuat(kb.torso);
+  const P = realPelvis(kb.pelvis);
+  P.y -= dip;
+  const up = kb.shrug * 0.055;
+  const realSh = (s: 1 | -1) => P.clone().add(new THREE.Vector3(s * REAL_ARMS.shoulderX, REAL_ARMS.shoulderY + up, REAL_ARMS.shoulderZ).applyQuaternion(q));
+  const kitSh = (s: 1 | -1) => kb.pelvis.clone().add(shoulderLocal(s, kb.shrug).applyQuaternion(q));
+  const realMid = P.clone().add(new THREE.Vector3(0, REAL_ARMS.shoulderY + up, REAL_ARMS.shoulderZ).applyQuaternion(q));
+  const kitMid = kb.pelvis.clone().add(new THREE.Vector3(0, SK.shoulderY + up, SK.shoulderZ).applyQuaternion(q));
+  return {
+    P,
+    /** a spot the kit holds (a bar) put the same way against his shoulders */
+    relMid: (at: THREE.Vector3) => realMid.clone().add(at.clone().sub(kitMid).multiplyScalar(A)),
+    /** a hand target put the same way against its own shoulder */
+    rel: (at: THREE.Vector3, s: 1 | -1) => realSh(s).add(at.clone().sub(kitSh(s)).multiplyScalar(A)),
+  };
+};
+
+const PLATE_FLOOR = SK.plateR;
+/** how far his pelvis has to drop for the bar to sit on the floor with his arms where the kit's are */
+const dipAt = (shot: Shot, tt: number) => {
+  const k = beastMode.state({ ...shot, t: tt, f: tt });
+  const bar0 = frame(k.body, 0).relMid(k.props.bar);
+  return bar0.y - (PLATE_FLOOR + A * (k.props.bar.y - PLATE_FLOOR));
+};
+
+export const beastModeBlender: ClipDef<Props> = {
+  ...beastMode,
+  id: 'gym-1-3d-blender',
+  character: 'blender',
+  state: (shot) => {
+    const t = shot.t;
+    const k = beastMode.state(shot);
+    const dip = t < 22 ? dipAt(shot, t) : dipAt(shot, 22) * (1 - E.sine(seg(t, 22, 46)));
+    const fr = frame(k.body, dip);
+    // the bar travels a little further out from his legs so it clears his skirt on the way up
+    const out = v(0, 0, 0.09 * E.sine(seg(t, 8, 20)) * (1 - E.sine(seg(t, 36, 48))));
+    const hand = (h: BodySpec['hands']['L'], s: 1 | -1) => ({ ...h, reach: 1, goal: fr.rel(h.at, s).add(out) });
+    const feet = (f: BodySpec['feet']['L'], s: 1 | -1) => ({ ...f, at: f.at.clone().setX(f.at.x * 1.3), yaw: s * 0.3 });
+    const body: BodySpec = {
+      ...k.body,
+      pelvis: new THREE.Vector3(k.body.pelvis.x, kitY(fr.P.y), k.body.pelvis.z),
+      hands: { L: hand(k.body.hands.L, 1), R: hand(k.body.hands.R, -1) },
+      feet: { L: feet(k.body.feet.L, 1), R: feet(k.body.feet.R, -1) },
+    };
+    return { body, props: { bar: fr.relMid(k.props.bar).add(out), whip: k.props.whip } };
+  },
+  camera: { ...beastMode.camera, keys: { ...beastMode.camera.keys, y: higher(beastMode.camera.keys.y, 1.12), ty: higher(beastMode.camera.keys.ty, 1.1), dist: higher(beastMode.camera.keys.dist, 1.07) } },
+};
