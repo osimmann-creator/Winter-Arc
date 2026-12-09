@@ -6,6 +6,7 @@ import { ARMS, ArmPose, armTrack, handFrom, v } from '../kit/moves';
 import { glintTexture } from '../kit/textures';
 import { BodySpec, FootSpec, Pose, SK, faceTimeline, headPoint, lookAt } from '../kit/rig';
 import { ClipDef, hit } from '../kit/stage';
+import { KV, lifted } from './blender';
 import { winterMats } from '../sets/WinterGym';
 
 // gym-7-3d · Box Jump (BoxJump.tsx), Winter Arc Gym: every time he jumps,
@@ -86,8 +87,8 @@ const face = faceTimeline(
   { blinks: [3, 33, 58, 98], wink: { t: 118, side: 'R' }, bob: 106 },
 );
 
-const body = (t: number, camAz: number): BodySpec => {
-  const fy = feetY(t);
+const body = (t: number, camAz: number, ky = 1): BodySpec => {
+  const fy = feetY(t) * ky;
   const j = landings.findIndex((t1, i) => t > takeoffs[i] && t < t1);
   const airborne = j >= 0;
   const pelvis = v(0, fy + SK.ankleH + legExt(t) + SK.hipDrop, 0);
@@ -234,3 +235,19 @@ export const boxJump: ClipDef<Props> = {
   },
 };
 
+
+/** Box Jump with the Blender Flexander. The rig scales heights by his leg length (1.53x the kit's), so the sole heights go in divided by that and land on the real box tops. */
+export const boxJumpBlender: ClipDef<Props> = {
+  ...boxJump,
+  id: 'gym-7-3d-blender',
+  character: 'blender',
+  state: ({ t, cam }) => ({ body: body(t, cam.az, 1 / KV), props: { t } }),
+  camera: { ...boxJump.camera, keys: { ...boxJump.camera.keys, y: lifted(boxJump.camera.keys.y), ty: lifted(boxJump.camera.keys.ty) } },
+  Props: ({ props, pose }: { props: Props; pose: Pose }) => (
+    <>
+      <Boxes t={props.t} />
+      <Lamp t={props.t} />
+      <Dizzy t={props.t} head={headPoint(pose, v(0, -0.1, 0))} />
+    </>
+  ),
+};

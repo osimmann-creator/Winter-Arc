@@ -10,6 +10,7 @@ import { ARMS, ArmPose, armTrack, handFrom, v } from '../kit/moves';
 import { BodySpec, FootSpec, SK, faceTimeline, makeRemap, torsoPoint } from '../kit/rig';
 import { ClipDef, Shot, hit } from '../kit/stage';
 import { FLOOR_Y } from '../sets/TempleHall';
+import { lifted, realHeadOf, reachHands } from './blender';
 
 // gym-5-3d · Mirror Check (Mirror.tsx): like the 2D clip, we watch him in
 // the dressing mirror. He stands just out of shot facing a gold vanity
@@ -314,4 +315,23 @@ export const mirrorCheck: ClipDef<Props> = {
     const flash = Math.max(hit(f, 31, 2) * 0.5, hit(f, 51, 2) * 0.5, hit(f, 73, 2.5));
     return { bloom: 0.9 + 0.6 * flash, aberration: 0.25 * flash, exposure: 1 + 0.12 * flash, sun: 1 };
   },
+};
+
+/** Mirror Check with the Blender Flexander: his right palm goes where the kit's phone hand is (same spot against his torso), the phone sits in it. */
+export const mirrorCheckBlender: ClipDef<Props> = {
+  ...mirrorCheck,
+  id: 'gym-5-3d-blender',
+  character: 'blender',
+  state: ({ t, f }) => {
+    const b = reachHands(body(t), 0, 1);
+    const h = b.hands.R;
+    const up = h.axis.clone().normalize();
+    const phone = h.goal!.clone().addScaledVector(up, 0.045);
+    const toFace = realHeadOf(b, v(0, 0.04, 0.04)).sub(phone);
+    const z = toFace.addScaledVector(up, -toFace.dot(up)).normalize();
+    const y = new THREE.Vector3().crossVectors(z, up);
+    const phoneQ = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(up, y, z));
+    return { body: b, props: { phone, phoneQ, f } };
+  },
+  camera: { ...mirrorCheck.camera, keys: { ...mirrorCheck.camera.keys, y: lifted(mirrorCheck.camera.keys.y, 0.1), ty: lifted(mirrorCheck.camera.keys.ty, 0.1) } },
 };

@@ -6,6 +6,7 @@ import { bounce, toss } from '../kit/props';
 import { BodySpec, HandSpec, Pose, SK, faceTimeline, headPoint, lookAt, plantedFeet, solve } from '../kit/rig';
 import { ClipDef, hit } from '../kit/stage';
 import { winterMats } from '../sets/WinterGym';
+import { MOUTH, higher, realHeadOf, realHeadOfPose, shiftOf } from './blender';
 
 // gym-9-3d · Gains Shake (GainsShake.tsx), Winter Arc Gym: shake shake shake
 // (6-34), pop the cap (38), chug the whole thing (45-64), burp (66), toss the
@@ -111,6 +112,45 @@ const state = (t: number, camAz: number) => {
   return { body: b, props: { center, axis, lid, t } };
 };
 
+/** Gains Shake on the real body: the shaker is authored in world space, the right palm is put on it, the left finger on its cap, and the chug reaches his real mouth. */
+const stateReal = (t: number, camAz: number) => {
+  const b0 = baseBody(t, camAz);
+  const shift = shiftOf(b0);
+  const narrow = (p: THREE.Vector3) => ((p.x *= 0.8), p);
+  const palm = (bb: BodySpec) => narrow(bb.hands.R.at.clone().add(shiftOf(bb)));
+  let goalR = palm(b0);
+  const axis = b0.hands.R.axis.clone();
+  let center = goalR.clone().addScaledVector(axis, 0.03);
+  let drinking = false;
+  const w = E.sine(seg(t, CHUG - 4, CHUG)) * (1 - E.sine(seg(t, CHUG_END, CHUG_END + 4)));
+  if (t < TOSS) {
+    if (w > 0) {
+      drinking = true;
+      const tip = lerp(0.35, 1.1, E.sine(seg(t, CHUG, CHUG_END)));
+      const dAxis = v(0.12, -Math.sin(tip), -Math.cos(tip)).normalize();
+      const mouth = realHeadOf(b0, MOUTH.clone().add(v(0, 0, 0.022)));
+      center = center.lerp(mouth.addScaledVector(dAxis, -(HALF + 0.025)), w);
+      axis.lerp(dAxis, w).normalize();
+      goalR = center.clone().addScaledVector(axis, -0.03);
+    }
+  } else {
+    const b1 = baseBody(TOSS, camAz);
+    const start = palm(b1).addScaledVector(b1.hands.R.axis, 0.03);
+    center = toss(start, LANDS, TOSS, LAND_T, t);
+    center.y += bounce(t, LAND_T, 0.08, 6);
+    const spin = (t - TOSS) * 0.55;
+    axis.copy(t < LAND_T ? v(Math.sin(spin), Math.cos(spin), 0.3 * Math.sin(spin * 0.7)).normalize() : v(1, 0.02, 0.35).normalize());
+    if (t >= LAND_T) center.y = Math.max(center.y, 0.058);
+  }
+  const lid = -2.3 * E.back(seg(t, POP - 1, POP + 3));
+  const wR = t < TOSS + 1 ? 1 : 1 - E.sine(seg(t, TOSS + 1, TOSS + 5));
+  const wL = E.sine(seg(t, 31, 35)) * (1 - E.sine(seg(t, POP + 2, POP + 6)));
+  const cap = center.clone().addScaledVector(axis, HALF + 0.03).add(v(0, 0.01, -0.09));
+  const R: HandSpec = { ...b0.hands.R, ...(t < TOSS ? { axis: axis.clone(), shape: drinking || t < TOSS - 3 ? ('grip' as const) : b0.hands.R.shape } : {}), at: goalR.clone().sub(shift), goal: goalR, reach: wR };
+  const L: HandSpec = { ...b0.hands.L, goal: cap, reach: wL };
+  return { body: { ...b0, hands: { L, R } }, props: { center, axis, lid, t } };
+};
+
 // ---------------------------------------------------------------- props
 type Props = { center: THREE.Vector3; axis: THREE.Vector3; lid: number; t: number };
 
@@ -150,11 +190,12 @@ const Shaker: React.FC<{ center: THREE.Vector3; axis: THREE.Vector3; lid: number
   );
 };
 
-const Moustache: React.FC<{ pose: Pose; t: number }> = ({ pose, t }) => {
+const Moustache: React.FC<{ pose: Pose; t: number; real?: boolean }> = ({ pose, t, real }) => {
   const mat = useMemo(() => new THREE.MeshStandardMaterial({ color: '#F1E4CF', roughness: 0.65 }), []);
-  const k = E.back(seg(t, CHUG_END - 1, CHUG_END + 3));
+  const k = E.back(seg(t, CHUG_END - 1, CHUG_END + 3)) * (real ? 0.62 : 1);
   if (k <= 0) return null;
-  const at = headPoint(pose, v(0, -0.092, 0.238));
+  // on the real face: just above the teeth, a hair in front of the lips
+  const at = real ? realHeadOfPose(pose, MOUTH.clone().add(v(0, 0.026, 0.034))) : headPoint(pose, v(0, -0.092, 0.238));
   const q = pose.torsoQ.clone().multiply(pose.headQ);
   return (
     <group position={at} quaternion={q} scale={[k, k, k]}>
@@ -208,4 +249,20 @@ export const gainsShake: ClipDef<Props> = {
     const flex = hit(f, FLEX, 4);
     return { bloom: 0.85 + 0.6 * pump + 0.6 * flex + 0.3 * hit(f, POP, 3), aberration: 0.5 * pump + 0.6 * flex, exposure: 1 + 0.1 * flex, sun: 1 + 0.25 * flex };
   },
+};
+
+/** Gains Shake with the Blender Flexander. */
+export const gainsShakeBlender: ClipDef<Props> = {
+  ...gainsShake,
+  id: 'gym-9-3d-blender',
+  character: 'blender',
+  state: ({ t, cam }) => stateReal(t, cam.az),
+  camera: { ...gainsShake.camera, keys: { ...gainsShake.camera.keys, y: higher(gainsShake.camera.keys.y), ty: higher(gainsShake.camera.keys.ty) } },
+  Props: ({ props, pose }) => (
+    <>
+      <Shaker center={props.center} axis={props.axis} lid={props.lid} />
+      <Moustache pose={pose} t={props.t} real />
+    </>
+  ),
+  bursts: gainsShake.bursts?.map((b, i) => (i === 1 ? { ...b, at: (p: Pose) => [realHeadOfPose(p, MOUTH.clone().add(v(0, -0.02, 0.07)))] } : b)),
 };

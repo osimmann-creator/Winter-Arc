@@ -5,6 +5,7 @@ import { ARMS, ArmPose, armTrack, handFrom, v } from '../kit/moves';
 import { bounce, toss } from '../kit/props';
 import { BodySpec, FootSpec, SK, faceTimeline, lookAt, makeRemap, toWorld, torsoQuat } from '../kit/rig';
 import { ClipDef, hit } from '../kit/stage';
+import { higher, kitY, realPelvis, reachHands } from './blender';
 
 // gym-3-3d · Leg Day (LegDay.tsx): back squats — ONE at 22, TWO at 46 — the
 // third one stalls at 57 and the legs wobble, he dumps the bar at 70 (CLANG
@@ -20,6 +21,12 @@ const pelvisZKeys: Key[] = [[0, 0], [8, 0], [14, -0.1], [22, 0], [26, 0], [34, -
 const leanKeys: Key[] = [[0, 0.04], [8, 0.04], [14, 0.42], [22, 0.05], [26, 0.05], [34, 0.42], [46, 0.06], [48, 0.06], [56, 0.44], [70, 0.4], [74, 0.2, E.out], [80, 0.1], [86, 0.05], [SPLAT, -0.05, E.out], [100, -0.08]];
 const stanceKeys: Key[] = [[0, 0.24], [84, 0.24], [SPLAT, 0.74, E.in], [135, 0.74]];
 
+// his legs are 1.5x as long: the splits sit higher off the floor (and the feet go to a goal of their own, further than the kit's legs reach)
+const pelvisYReal: Key[] = [...pelvisYKeys.slice(0, -3), [SPLAT, kitY(0.15), E.in], [95, kitY(0.19), E.out], [100, kitY(0.17)]];
+/** the bar across his real upper back (torso space) */
+const BAR_REAL = new THREE.Vector3(0, 0.5, -0.115);
+const GRIP_REAL = 0.46;
+
 const P: Record<string, ArmPose> = {
   wide: { ...ARMS.wide, at: [0.78, 0.5, 0.2] },
   flail: { at: [0.62, 0.82, 0.34], axis: [0, 1, 0], pole: [1, -0.2, -0.2], shape: 'open', palm: [0, 0, -1] },
@@ -34,26 +41,28 @@ const face = faceTimeline(
 
 const barOnBack = (pelvis: THREE.Vector3, torso: [number, number, number]) => toWorld(pelvis, torsoQuat(torso), BAR_LOCAL);
 
-const core = (t: number) => {
+const core = (t: number, real = false) => {
   const wobble = t > 57 && t < BAIL ? Math.sin(t * 2.6) * 0.012 * seg(t, 57, 61) : 0;
-  const pelvis = v(wobble, keys(pelvisYKeys, t), keys(pelvisZKeys, t));
+  const pelvis = v(wobble, keys(real ? pelvisYReal : pelvisYKeys, t), keys(pelvisZKeys, t));
   const torso: [number, number, number] = [keys(leanKeys, t), 0, wobble * 3];
   return { pelvis, torso };
 };
 
-let AT_BAIL: THREE.Vector3 | null = null;
-const barAtBail = () => {
-  if (!AT_BAIL) {
-    const c = core(BAIL);
-    AT_BAIL = barOnBack(c.pelvis, c.torso);
+const barReal = (pelvis: THREE.Vector3, torso: [number, number, number]) => realPelvis(pelvis).add(BAR_REAL.clone().applyQuaternion(torsoQuat(torso)));
+const AT_BAIL: (THREE.Vector3 | null)[] = [null, null];
+const barAtBail = (real = false) => {
+  const i = real ? 1 : 0;
+  if (!AT_BAIL[i]) {
+    const c = core(BAIL, real);
+    AT_BAIL[i] = real ? barReal(c.pelvis, c.torso) : barOnBack(c.pelvis, c.torso);
   }
-  return AT_BAIL;
+  return AT_BAIL[i]!;
 };
 const BAR_LAND = v(0, SK.plateR, -0.95);
 
-const body = (t: number, camAz = 0): { b: BodySpec; bar: THREE.Vector3; whip: number } => {
-  const { pelvis, torso } = core(t);
-  const bar = t < BAIL ? barOnBack(pelvis, torso) : toss(barAtBail(), BAR_LAND, BAIL, CLANG, t);
+const body = (t: number, camAz = 0, real = false): { b: BodySpec; bar: THREE.Vector3; whip: number } => {
+  const { pelvis, torso } = core(t, real);
+  const bar = t < BAIL ? (real ? barReal(pelvis, torso) : barOnBack(pelvis, torso)) : toss(barAtBail(real), BAR_LAND, BAIL, CLANG, t);
   if (t > CLANG) bar.y += bounce(t, CLANG, 0.05, 6);
   const whip = (t > CLANG ? -0.07 * Math.sin(((t - CLANG) / 4) * Math.PI * 2) * Math.exp(-(t - CLANG) / 5) : 0) + (t < BAIL ? 0.02 * Math.sin(t * 0.9) * seg(t, 8, 14) : 0);
   const q = torsoQuat(torso);
@@ -138,5 +147,35 @@ export const legDay: ClipDef<Props> = {
     const splat = hit(f, SPLAT, 4);
     const clang = hit(f, CLANG, 3);
     return { bloom: 0.85 + 0.9 * splat + 0.35 * clang, aberration: 0.9 * splat + 0.4 * clang, exposure: 1 + 0.12 * splat, sun: 1 + 0.3 * splat };
+  },
+};
+
+// ---------------------------------------------------------------- Blender Flexander
+// The bar rests on his real traps and his palms hold it at his own grip width;
+// when he lets go the arms go back to the usual spots against his torso.
+export const legDayBlender: ClipDef<Props> = {
+  ...legDay,
+  id: 'gym-3-3d-blender',
+  character: 'blender',
+  state: ({ t, cam }) => {
+    const r = body(t, cam.az, true);
+    const b = reachHands(r.b);
+    const k = E.inOut(seg(t, BAIL, BAIL + 4));
+    const hold = (s: 1 | -1) => r.bar.clone().add(v(s * GRIP_REAL, 0.01, 0));
+    const hand = (h: BodySpec['hands']['L'], s: 1 | -1) => ({ ...h, goal: k <= 0 ? hold(s) : k >= 1 ? h.goal! : hold(s).lerp(h.goal!, k) });
+    // the splits: straight legs along the floor (his leg is 0.95 long, the hip joint 0.11 off centre)
+    const w = E.in(seg(t, 84, SPLAT));
+    const foot = (f: FootSpec, s: 1 | -1): FootSpec => (w > 0 ? { ...f, goal: v(s * 1.1, 0.077, 0.02), goalW: w } : f);
+    return { body: { ...b, hands: { L: hand(b.hands.L, 1), R: hand(b.hands.R, -1) }, feet: { L: foot(b.feet.L, 1), R: foot(b.feet.R, -1) } }, props: { bar: r.bar, whip: r.whip } };
+  },
+  camera: {
+    ...legDay.camera,
+    keys: {
+      ...legDay.camera.keys,
+      az: [[0, 26], [24, 20], [48, 12], [60, 6], [70, 0], [82, -8], [92, -16], [100, -26], [135, -34]],
+      y: higher(legDay.camera.keys.y),
+      ty: higher(legDay.camera.keys.ty),
+      dist: [[0, 4.2], [24, 4.1], [48, 3.9], [60, 3.5], [70, 3.7], [82, 4.1], [92, 6.3], [102, 7.2], [135, 7.6]],
+    },
   },
 };

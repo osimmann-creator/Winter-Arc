@@ -5,6 +5,7 @@ import { ARMS, ArmPose, armTrack, handFrom, v } from '../kit/moves';
 import { BodySpec, FootSpec, HandSpec, SK, faceTimeline, lookAt } from '../kit/rig';
 import { ClipDef, hit } from '../kit/stage';
 import { winterMats } from '../sets/WinterGym';
+import { KV, REAL_ARMS, kitY } from './blender';
 
 // gym-6-3d · Raise the Bar (PullUp.tsx), Winter Arc Gym: three quick
 // pull-ups (chin over at 13, 23, 33), a kip (40), he lets go (49), flies up
@@ -178,5 +179,76 @@ export const raiseTheBar: ClipDef<Props> = {
     const land = hit(f, LAND, 4);
     const flex = hit(f, FLEX, 4);
     return { bloom: 0.85 + 0.7 * land + 0.5 * flex, aberration: 0.7 * land + 0.4 * flex, exposure: 1 + 0.1 * land, sun: 1 + 0.25 * flex };
+  },
+};
+
+// ---------------------------------------------------------------- Blender Flexander
+// The kit's arms are 0.77 long and his are 0.66, and his legs are 1.5x as long,
+// so the pull-ups, the kip and the landing are authored in real heights here.
+
+const BAR_TOP = BAR_Y + 0.022;
+/** his ankle standing on the bar, and his pelvis when he stands straight on it */
+const ANKLE_ON_BAR = BAR_TOP + 0.077;
+const STAND_ON_BAR = ANKLE_ON_BAR + 0.946;
+/** the kit-space ankle height that puts his real ankle at world height y */
+const kitAnkleY = (y: number) => SK.ankleH + (y - 0.077) / KV;
+const smax = (a: number, b: number, k = 0.05) => 0.5 * (a + b + Math.sqrt((a - b) * (a - b) + k * k));
+
+/** the lowest his pelvis hangs while his arms (0.6 of their 0.66) still reach the bar from where his shoulders are */
+const hangY = (kb: BodySpec) => {
+  const lean = kb.torso[0];
+  const sz = kb.pelvis.z + 0.007 + REAL_ARMS.shoulderY * Math.sin(lean);
+  const reach = Math.sqrt(Math.max(0.36 - (GRIP_X - REAL_ARMS.shoulderX) ** 2 - sz * sz, 0.04));
+  return BAR_Y - reach - REAL_ARMS.shoulderY * Math.cos(lean) - kb.shrug * 0.055;
+};
+
+/** his real pelvis height for the kit's pose */
+const realPelvisY = (t: number, kb: BodySpec) => {
+  const py = kb.pelvis.y;
+  if (t >= LAND) return STAND_ON_BAR + (py - (BAR_Y + 0.02 + 0.73)) * KV;
+  const pulled = 0.177 + 0.947 * py; // the kit's pull travels as far as his
+  if (t < RELEASE) return smax(pulled, hangY(kb));
+  return pulled + 0.1 * E.in(seg(t, APEX, LAND)); // he comes down onto the bar 10 cm higher than the kit's pelvis
+};
+
+export const raiseTheBarBlender: ClipDef<Props> = {
+  ...raiseTheBar,
+  id: 'gym-6-3d-blender',
+  character: 'blender',
+  state: (shot) => {
+    const t = shot.t;
+    const k = raiseTheBar.state(shot);
+    const kb = k.body;
+    const pelvis = new THREE.Vector3(kb.pelvis.x, kitY(realPelvisY(t, kb)), kb.pelvis.z);
+    const dy = pelvis.y - kb.pelvis.y;
+    const w = t < RELEASE ? 1 : 1 - E.out(seg(t, RELEASE, RELEASE + 4));
+    // his own arms put the palms on the bar; free arms keep the kit's angles off his shoulders
+    const hand = (h: HandSpec, s: 1 | -1): HandSpec => ({
+      ...h,
+      at: t < RELEASE ? h.at : h.at.clone().add(v(0, dy, 0)),
+      reach: w,
+      goal: v(s * GRIP_X, BAR_Y + (t < RELEASE ? 0 : 0.05), 0),
+    });
+    // his legs are long enough to hang nearly straight: less tuck in the pull-ups, the kit's from the kip on
+    const tuck = keys(tuckKeys, t) * (t < 38 ? 0.3 : 0.3 + 0.7 * E.sine(seg(t, 38, 43)));
+    const foot = (f: FootSpec, s: 1 | -1): FootSpec => {
+      const bar = v(s * 0.13, kitAnkleY(ANKLE_ON_BAR), -0.03);
+      if (t >= LAND) return { ...f, at: v(f.at.x, bar.y, f.at.z) };
+      const at = pelvis.clone().add(v(s * 0.06, -0.66, -0.12).lerp(v(s * 0.12, -0.22, 0.12), tuck));
+      const k4 = E.in(seg(t, LAND - 4, LAND));
+      return { ...f, at: at.lerp(bar, k4), pitch: lerp(lerp(0.95, 0.5, tuck), 0, k4) };
+    };
+    return { body: { ...kb, pelvis, hands: { L: hand(kb.hands.L, 1), R: hand(kb.hands.R, -1) }, feet: { L: foot(kb.feet.L, 1), R: foot(kb.feet.R, -1) } }, props: k.props };
+  },
+  camera: {
+    ...raiseTheBar.camera,
+    keys: {
+      ...raiseTheBar.camera.keys,
+      // a little further back and lower while he hangs, so his longer legs stay in the shot
+      y: raiseTheBar.camera.keys.y.map(([f, y]) => [f, f < 50 ? y - 0.22 : f >= 92 ? y + 0.42 : f >= FLEX ? y + 0.1 : y] as [number, number]),
+      // and from the flex on, lower in the picture so the points coin hangs above his taller head, not over his face
+      ty: raiseTheBar.camera.keys.ty.map(([f, y]) => [f, f < 50 ? y - 0.38 : f >= 92 ? y + 0.42 : f >= FLEX ? y + 0.1 : y] as [number, number]),
+      dist: raiseTheBar.camera.keys.dist.map(([f, d]) => [f, f < 50 ? d * 1.1 : d] as [number, number]),
+    },
   },
 };

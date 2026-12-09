@@ -4,8 +4,9 @@ import { E, Key, clamp, keys, lerp, noise1, seg } from '../kit/math';
 import { ARMS, ArmPose, armTrack, handFrom, v } from '../kit/moves';
 import { bounce } from '../kit/props';
 import { BodySpec, FootSpec, HandSpec, SK, faceTimeline, lookAt } from '../kit/rig';
-import { ClipDef, hit } from '../kit/stage';
+import { ClipDef, Shot, hit } from '../kit/stage';
 import { winterMats } from '../sets/WinterGym';
+import { higher, relFrame } from './blender';
 
 // gym-10-3d · Hammer Time (HammerTime.tsx), Winter Arc Gym: sledgehammer on
 // a tractor tyre. Bonk (22)... then BWANG (40): the tyre launches up out of
@@ -276,5 +277,58 @@ export const hammerTime: ClipDef<Props> = {
     const bwang = hit(f, SLAM2, 5);
     const ring = hit(f, RINGER, 4);
     return { bloom: 0.85 + 0.4 * hit(f, SLAM1, 3) + 0.9 * bwang + 0.6 * ring, aberration: 0.3 * hit(f, SLAM1, 3) + 1.0 * bwang + 0.6 * ring, exposure: 1 + 0.12 * bwang, sun: 1 + 0.25 * hit(f, FLEX, 6) };
+  },
+};
+
+// ---------------------------------------------------------------- Blender Flexander
+// His shoulders stand 0.25 m higher than the kit's and his arms are shorter, so
+// the hammer is held the same way against his shoulders, and only where it
+// meets the tyre does it come back to the kit's spot in the world.
+
+/** 1 = the hammer is where the kit has it in the world (on the tyre), 0 = held the same way against his shoulders */
+const worldKeys: Key[] = [[0, 0], [19.5, 0], [SLAM1, 1, E.in], [30, 1], [36.5, 0, E.inOut], [37.5, 0], [SLAM2, 1, E.in], [41, 1], [45, 0, E.out]];
+
+/** a little higher and back on the backswings so his forearms clear his face (his head is where the kit's hands go) */
+const backKeys: Key[] = [[0, 0], [9, 0], [17, 1, E.inOut], [19.5, 1], [33, 0], [36.5, 1, E.inOut], [37.5, 1]];
+/** after the BWANG the hammer rides up beside his head, not in front of his face */
+const sideKeys: Key[] = [[0, 0], [43, 0], [46, 1, E.out], [LET_GO, 1]];
+
+const realHammer = (shot: Shot, tt: number) => {
+  const k = hammerTime.state({ ...shot, t: tt, f: tt });
+  const b = relFrame(k.body).relMid(k.props.b);
+  const bk = keys(backKeys, tt);
+  b.add(v(0, 0.1 * bk, -0.12 * bk));
+  b.x += 0.22 * keys(sideKeys, tt);
+  return { b: b.lerp(k.props.b, keys(worldKeys, tt)), dir: k.props.dir };
+};
+
+export const hammerTimeBlender: ClipDef<Props> = {
+  ...hammerTime,
+  id: 'gym-10-3d-blender',
+  character: 'blender',
+  state: (shot) => {
+    const t = shot.t;
+    const k = hammerTime.state(shot);
+    // where his hands hold it (frozen at the moment he lets go)
+    const held = realHammer(shot, Math.min(t, LET_GO));
+    let b = held.b.clone();
+    let dir = held.dir;
+    if (t > LET_GO) {
+      // falling: from the spot he dropped it to where the kit has it lying
+      const off = held.b.clone().sub(hammerTime.state({ ...shot, t: LET_GO, f: LET_GO }).props.b);
+      b = k.props.b.clone().addScaledVector(off, 1 - E.in(seg(t, LET_GO, CLUNK)));
+      dir = k.props.dir;
+    }
+    const w = t < LET_GO ? 1 : 1 - E.out(seg(t, LET_GO, LET_GO + 4));
+    const grip = (along: number) => held.b.clone().addScaledVector(held.dir, along);
+    const hands = {
+      L: { ...k.body.hands.L, reach: w, goal: grip(0.06) },
+      R: { ...k.body.hands.R, reach: w, goal: grip(0.3) },
+    };
+    return { body: { ...k.body, hands }, props: { b, dir, tyre: k.props.tyre } };
+  },
+  camera: {
+    ...hammerTime.camera,
+    keys: { ...hammerTime.camera.keys, y: higher(hammerTime.camera.keys.y, 1.1), ty: higher(hammerTime.camera.keys.ty, 1.1), dist: higher(hammerTime.camera.keys.dist, 1.05) },
   },
 };

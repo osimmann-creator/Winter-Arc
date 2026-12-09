@@ -5,6 +5,7 @@ import { ARMS, handFrom, v } from '../kit/moves';
 import { BodySpec, FootSpec, HandSpec, SK, faceTimeline, lookAt } from '../kit/rig';
 import { ClipDef, hit } from '../kit/stage';
 import { winterMats } from '../sets/WinterGym';
+import { ARM_RATIO, higher, reachHands } from './blender';
 
 // gym-8-3d · Rope Storm (RopeStorm.tsx), Winter Arc Gym: battle ropes. The
 // waves get bigger and faster (storm at 46), a double slam (62) sends a
@@ -107,8 +108,8 @@ const body = (t: number, camAz: number): BodySpec => {
 
 // ---------------------------------------------------------------- ropes
 /** Points along one rope at time t: the hand's motion travels to the anchor. */
-const ropePoints = (s: 1 | -1, t: number, n = 72) => {
-  const hand = handPos(s, t);
+const ropePoints = (s: 1 | -1, t: number, n = 72, near?: THREE.Vector3, k = 1) => {
+  const hand = near ?? handPos(s, t);
   const pts: THREE.Vector3[] = [];
   const end = v(s * 0.06, ANCHOR.y, ANCHOR.z);
   for (let i = 0; i <= n; i++) {
@@ -120,7 +121,7 @@ const ropePoints = (s: 1 | -1, t: number, n = 72) => {
     const drop = 1 - smooth(clamp(u / 0.13));
     let y = R + (hand.y - R) * drop + (ANCHOR.y - R) * smooth(clamp((u - 0.94) / 0.06));
     if (t <= DROP + 3) {
-      const src = handY(s, Math.min(tau, DROP));
+      const src = handY(s, Math.min(tau, DROP)) * k;
       // ordinary waves fade down the rope; the slam wave grows as it goes
       const slamW = smooth(seg(tau, 56, 59)) * (1 - smooth(seg(tau, 66, 70)));
       const env = lerp(1 - 0.4 * u, 1 + 0.8 * u, slamW) * (1 - drop) * smooth(clamp((0.99 - u) / 0.08));
@@ -134,7 +135,7 @@ const ropePoints = (s: 1 | -1, t: number, n = 72) => {
   return pts;
 };
 
-const Ropes: React.FC<{ t: number }> = ({ t }) => {
+const Ropes: React.FC<{ t: number; near?: [THREE.Vector3, THREE.Vector3]; k?: number }> = ({ t, near, k }) => {
   const M = winterMats();
   const mats = useMemo(
     () => ({
@@ -145,9 +146,9 @@ const Ropes: React.FC<{ t: number }> = ({ t }) => {
   );
   const geos = useMemo(() => ({ list: [] as THREE.BufferGeometry[] }), []);
   geos.list.forEach((g) => g.dispose());
-  geos.list = ([1, -1] as const).map((s) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ropePoints(s, t)), 220, R, 10, false));
+  geos.list = ([1, -1] as const).map((s) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ropePoints(s, t, 72, near?.[s > 0 ? 0 : 1], k)), 220, R, 10, false));
   const sleeves = ([1, -1] as const).map((s) => {
-    const p = ropePoints(s, t, 72);
+    const p = ropePoints(s, t, 72, near?.[s > 0 ? 0 : 1], k);
     const a = p[0];
     const b = p[2];
     const dir = b.clone().sub(a).normalize();
@@ -181,7 +182,7 @@ const Ropes: React.FC<{ t: number }> = ({ t }) => {
   );
 };
 
-type Props = { t: number };
+type Props = { t: number; near?: [THREE.Vector3, THREE.Vector3] };
 
 export const ropeStorm: ClipDef<Props> = {
   id: 'gym-8-3d',
@@ -217,4 +218,35 @@ export const ropeStorm: ClipDef<Props> = {
     const whoom = hit(f, HIT, 5);
     return { bloom: 0.85 + 0.5 * slam + 1.1 * whoom, aberration: 0.6 * slam + 1.4 * whoom, exposure: 1 + 0.08 * slam + 0.2 * whoom, sun: 1 + 0.25 * hit(f, PROUD, 6) };
   },
+};
+
+// ---------------------------------------------------------------- Blender Flexander
+// His real arms are 0.86x the kit's, so each hand keeps its angle off the
+// shoulder at his reach (reach mode) and the ropes start at those real palms.
+const heldGoals = (() => {
+  let g: [THREE.Vector3, THREE.Vector3] | null = null;
+  return () => (g ??= (() => { const r = reachHands(body(DROP, 0), 1, 1, 'shoulder'); return [r.hands.L.goal!, r.hands.R.goal!] as [THREE.Vector3, THREE.Vector3]; })());
+})();
+
+export const ropeStormBlender: ClipDef<Props> = {
+  ...ropeStorm,
+  id: 'gym-8-3d-blender',
+  character: 'blender',
+  state: ({ t, cam }) => {
+    const b0 = body(t, cam.az);
+    if (t <= DROP) {
+      const b = reachHands(b0, 1, 1, 'shoulder');
+      return { body: b, props: { t, near: [b.hands.L.goal!, b.hands.R.goal!] } };
+    }
+    // he lets go: the ropes fall where he held them, his hands swing to his sides, then to his hips
+    const held = heldGoals();
+    const free = reachHands(b0, 1, 1);
+    const w = E.out(seg(t, DROP, DROP + 4));
+    const fall = E.in(seg(t, DROP, DROP + 5));
+    const nearOf = (h: THREE.Vector3) => v(h.x, lerp(h.y, R, fall), h.z + 0.12 * fall);
+    const hands = { L: { ...free.hands.L, goal: held[0].clone().lerp(free.hands.L.goal!, w) }, R: { ...free.hands.R, goal: held[1].clone().lerp(free.hands.R.goal!, w) } };
+    return { body: { ...free, hands }, props: { t, near: [nearOf(held[0]), nearOf(held[1])] } };
+  },
+  camera: { ...ropeStorm.camera, keys: { ...ropeStorm.camera.keys, y: higher(ropeStorm.camera.keys.y), ty: higher(ropeStorm.camera.keys.ty) } },
+  Props: ({ props }) => <Ropes t={props.t} near={props.near} k={ARM_RATIO} />,
 };

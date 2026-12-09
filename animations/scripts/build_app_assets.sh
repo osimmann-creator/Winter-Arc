@@ -27,6 +27,17 @@ BoxJump3D:gym-7-3d:3.9:0
 RopeStorm3D:gym-8-3d:3.9:0
 GainsShake3D:gym-9-3d:3.9:0
 HammerTime3D:gym-10-3d:3.9:0
+ZeusMode3D:gym-11-3d:3.9:0
+RaiseTheBarBlender3D:gym-6-3d-blender:3.9:0
+HammerTimeBlender3D:gym-10-3d-blender:3.9:0
+BeastModeBlender3D:gym-1-3d-blender:3.8:0
+AtlasModeBlender3D:gym-4-3d-blender:3.9:0
+LegDayBlender3D:gym-3-3d-blender:3.9:0
+RopeStormBlender3D:gym-8-3d-blender:3.9:0
+BoxJumpBlender3D:gym-7-3d-blender:3.9:0
+GainsShakeBlender3D:gym-9-3d-blender:3.9:0
+MirrorCheckBlender3D:gym-5-3d-blender:4.0:0
+GunShowBlender3D:gym-2-3d-blender:3.9:0
 GunShow:gym-2:2.3:0
 LegDay:gym-3:2.55:0
 Atlas:gym-4:2.4:0

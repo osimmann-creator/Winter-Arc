@@ -258,6 +258,19 @@ CUES['gym-10-3d'] = [  # Hammer Time 3D (clips/hammerTime.tsx): bonk 22, BWANG 4
     C(80, 'whoosh', -10), C(81, 'sparkle', -13),
     *card(96),
 ]
+CUES['gym-11-3d'] = [  # Zeus Mode 3D (clips/zeusMode.tsx): thunder 14/28, fist rises 26-43, STRIKE 46, bolt in hand 47-72, wind-up 62-70, throw 72, whiteout 77, flex 82-90, card 90
+    C(0, 'night', -20, d=4.6, fi=0.4, fo=1.0), C(0, 'pad', -25, d=2.6, fi=0.5, fo=1.0),
+    C(14, 'rumble', -17, d=1.3, fo=0.6, r=0.9), C(28, 'rumble', -13, d=1.6, fo=0.7, r=0.8), C(29, 'sizzle', -23, d=0.6, fo=0.3),
+    C(25, 'whoosh', -15, r=0.85), C(36, 'whoosh_heavy', -13, r=0.9), C(43, 'sizzle', -18, d=0.8, fo=0.4),
+    *impact(46, 2), C(46, 'zap', -3), C(46, 'explosion', -9), C(46, 'braam', -15, d=1.8, fo=0.8),
+    C(47, 'rumble', -10, d=1.8, fo=0.8), C(47, 'sparkle', -11), C(48, 'sizzle', -14, d=1.1, fo=0.4),
+    C(53, 'zap', -14, r=1.3, d=0.4), C(54, 'magic', -13), C(58, 'zap', -15, r=1.15, d=0.4), C(60, 'heartbeat', -15, d=1.3, fo=0.4),
+    C(62, 'whoosh', -13, r=0.8), C(68, 'whoosh_fast', -10, r=0.9),
+    C(72, 'whoosh_heavy', -5), C(72, 'zap', -6, r=0.85, d=0.5), C(73, 'fire_whoosh', -12, d=0.7, fo=0.3),
+    *impact(77, 2), C(77, 'explosion', -6), C(77, 'zap', -4), C(78, 'rumble', -9, d=1.8, fo=0.8), ooh(78, -11), C(79, 'power_down', -14),
+    C(82, 'cloth', -13), C(83, 'whoosh', -11), C(84, 'sparkle', -12), C(86, 'sizzle', -18, d=1.0, fo=0.5),
+    *card(90),
+]
 CUES['gym-6'] = [  # Raise the Bar: reps 13/23/33, kip 40, release 49, HUP 56, land 62, flex 76, card 92
     opening(), C(10, 'swish', -15), C(13, 'pop_pluck', -9), C(20, 'swish', -15), C(23, 'pop_pluck', -9, r=1.12),
     C(30, 'swish', -15), C(33, 'pop_pluck', -9, r=1.26),
@@ -827,3 +840,7 @@ for _m in ('osim', 'amaan', 'ayaad', 'connor', 'dean', 'dylan', 'gaurav', 'jake'
     CUES['recap-mvp-' + _m] = RECAP_MVP
     CUES['recap-strike-' + _m] = RECAP_STRIKE
     CUES['recap-last-' + _m] = RECAP_LAST
+
+# the Blender-Flexander versions of the gym clips keep their cartoon versions' timing, so they share its sound
+for _n in (1, 3, 4, 5, 6, 7, 8, 9, 10):
+    CUES['gym-%d-3d-blender' % _n] = CUES['gym-%d-3d' % _n]
