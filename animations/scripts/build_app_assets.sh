@@ -37,6 +37,7 @@ RopeStormBlender3D:gym-8-3d-blender:3.9:0
 BoxJumpBlender3D:gym-7-3d-blender:3.9:0
 GainsShakeBlender3D:gym-9-3d-blender:3.9:0
 MirrorCheckBlender3D:gym-5-3d-blender:4.0:0
+GunShowBlender3D:gym-2-3d-blender:3.9:0
 GunShow:gym-2:2.3:0
 LegDay:gym-3:2.55:0
 Atlas:gym-4:2.4:0
