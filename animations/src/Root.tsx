@@ -1,6 +1,7 @@
 import './fonts';
 import { Composition, Folder, Still } from 'remotion';
 import { FULL_H } from './fx/Stage';
+import { JOKES_3D, JOKE_COMPS, JokePreview3D } from './three/Jokes3D';
 import { BikeSprintScene } from './scenes/BikeSprint';
 import { BikeSendItScene } from './scenes/BikeSendIt';
 import { BikeKOMScene } from './scenes/BikeKOM';
@@ -80,6 +81,12 @@ export const RemotionRoot: React.FC = () => {
       </Folder>
       <Composition id="Gym3DSmall" component={BeastMode3D} durationInFrames={135} fps={30} width={540} height={1174} />
       <Composition id="Preview3D" component={Preview3D} durationInFrames={135} fps={30} width={540} height={1174} defaultProps={{ clip: 'gym-1-3d' }} />
+      <Folder name="Jokes3D">
+        <Composition id="JokePreview3D" component={JokePreview3D} durationInFrames={165} fps={30} width={540} height={1174} defaultProps={{ clip: 'joke-wanted-3d' }} />
+        {JOKE_COMPS.map(([id, clip]) => (
+          <Composition key={id} id={id} component={JOKES_3D[clip]} durationInFrames={165} fps={30} width={1080} height={FULL_H} />
+        ))}
+      </Folder>
       <Folder name="Celebrations">
         <Composition id="Gym" component={GymScene} durationInFrames={135} fps={30} width={1080} height={FULL_H} />
         <Composition id="Gym3D" component={BeastMode3D} durationInFrames={135} fps={30} width={1080} height={FULL_H} />

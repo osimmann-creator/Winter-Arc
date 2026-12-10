@@ -7,7 +7,8 @@ import { noise1, spline } from './math';
 // and lens, plus decaying shakes on the hits and an optional punch-in.
 
 export type CamKeys = Record<'az' | 'y' | 'dist' | 'ty' | 'tx' | 'tz' | 'fov', [number, number][]>;
-export type CamDef = { keys: CamKeys; hits: [number, number][]; punch?: number[] };
+/** lift: [from frame, to frame, fraction of the frame height] drops the subject down the frame (so the end card never sits on a face) */
+export type CamDef = { keys: CamKeys; hits: [number, number][]; punch?: number[]; lift?: [number, number, number] };
 export type Cam = { pos: THREE.Vector3; target: THREE.Vector3; roll: number; fov: number; az: number; shake: number };
 
 export const cameraAt = (def: CamDef, f: number): Cam => {
@@ -29,6 +30,13 @@ export const cameraAt = (def: CamDef, f: number): Cam => {
   for (const p of def.punch ?? []) {
     const punch = f >= p ? Math.exp(-(f - p) / 2.5) * 0.22 : 0;
     pos.lerp(target, punch * 0.25);
+  }
+  if (def.lift) {
+    const [a, b, fr] = def.lift;
+    const u = Math.min(1, Math.max(0, (f - a) / (b - a)));
+    const L = fr * 2 * pos.distanceTo(target) * Math.tan((spline(k.fov, f) * Math.PI) / 360) * 0.5 * (1 - Math.cos(Math.PI * u));
+    pos.y += L;
+    target.y += L;
   }
   return { pos, target, roll, fov: spline(k.fov, f), az, shake };
 };

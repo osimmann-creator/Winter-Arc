@@ -844,3 +844,16 @@ for _m in ('osim', 'amaan', 'ayaad', 'connor', 'dean', 'dylan', 'gaurav', 'jake'
 # the Blender-Flexander versions of the gym clips keep their cartoon versions' timing, so they share its sound
 for _n in (1, 3, 4, 5, 6, 7, 8, 9, 10):
     CUES['gym-%d-3d-blender' % _n] = CUES['gym-%d-3d' % _n]
+
+# the Blender-Flexander versions of the inside jokes (Jokes3D) keep their cartoon clips' beats, so they share its sound
+for _n in ('scared', 'grandtheft', 'wanted', 'busted', 'wasted', 'parole', 'partners',
+           'thanksgiving', 'xmas', 'nye', 'groundhog'):
+    CUES['joke-%s-3d' % _n] = CUES['joke-%s' % _n]
+CUES['joke-warhero-3d'] = [  # War Hero: the parade marches in 0-62, stop 62, the medal falls 66-74 (DING 75), confetti 78/84, bounces 88/98/108, card 120
+    C(0, 'city', -22, d=2.4, fi=0.3, fo=0.6), cheer(0, -18, d=2.2), *steps(list(range(2, 62, 6)), g=-15),
+    *[C(f, 'cajon', -15) for f in range(0, 62, 12)], C(62, 'thud', -14),
+    C(70, 'whoosh', -10), C(74, 'ding', -3), C(74, 'coin_drop', -10), C(75, 'gem', -12), word(75, -11), C(76, 'sparkle', -12),
+    C(78, 'fanfare', -6), C(78, 'party_pop', -6), C(84, 'party_pop', -8, r=1.1), applause(78, -8, d=2.2), cheer(79, -9, d=2.0),
+    *[C(f, 'jump', -16) for f in (88, 98, 108)],
+    *joke_card(120),
+]

@@ -15,6 +15,7 @@ R="npx remotion"
 mkdir -p out/videos out/frames "$APP/celebrations" "$APP/intro" "$APP/mascot" "$APP/icons" "$APP/demo"
 
 # composition : app video id : poster time (s) : sample-feed photo? (1 = yes)
+# (Scared3D ... Groundhog3D are the inside jokes in 3D with the Blender Flexander: src/three/Jokes3D.tsx)
 MAP="
 Gym:gym-1:3.8:1
 Gym3D:gym-1-3d:3.8:0
@@ -38,6 +39,18 @@ BoxJumpBlender3D:gym-7-3d-blender:3.9:0
 GainsShakeBlender3D:gym-9-3d-blender:3.9:0
 MirrorCheckBlender3D:gym-5-3d-blender:4.0:0
 GunShowBlender3D:gym-2-3d-blender:3.9:0
+Scared3D:joke-scared-3d:1.7:0
+GrandTheft3D:joke-grandtheft-3d:1.4:0
+Wanted3D:joke-wanted-3d:2.2:0
+Busted3D:joke-busted-3d:1.95:0
+Wasted3D:joke-wasted-3d:2.6:0
+Parole3D:joke-parole-3d:2.1:0
+Partners3D:joke-partners-3d:2.7:0
+WarHero3D:joke-warhero-3d:3.0:0
+Thanksgiving3D:joke-thanksgiving-3d:3.0:0
+Xmas3D:joke-xmas-3d:3.3:0
+Nye3D:joke-nye-3d:3.0:0
+Groundhog3D:joke-groundhog-3d:3.0:0
 GunShow:gym-2:2.3:0
 LegDay:gym-3:2.55:0
 Atlas:gym-4:2.4:0
