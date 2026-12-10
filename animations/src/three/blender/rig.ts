@@ -73,7 +73,7 @@ export const faceMorphs = (f: Face): Record<string, number> => {
 
 type Rest = { q: THREE.Quaternion; p: THREE.Vector3; lq: THREE.Quaternion };
 export type Socket = { pos: THREE.Vector3; q: THREE.Quaternion };
-export type RigView = { sockets: { L: Socket; R: Socket }; samples: Map<number, { L: Socket; R: Socket }> };
+export type RigView = { sockets: { L: Socket; R: Socket }; samples: Map<number, { L: Socket; R: Socket }>; head?: Socket };
 
 export class BlenderRig {
   flex: Flexander;
@@ -295,6 +295,11 @@ export class BlenderRig {
     return { ...p, pelvis: at('pelvis'), L: side('l', p.L, this.flex.sockets.handL), R: side('r', p.R, this.flex.sockets.handR) };
   }
 
+  /** the head bone (hats and shades sit on it): its local +y runs up through the skull */
+  headSocket(): Socket {
+    return { pos: this.flex.head.getWorldPosition(v()), q: this.flex.head.getWorldQuaternion(new THREE.Quaternion()) };
+  }
+
   sockets(): { L: Socket; R: Socket } {
     const s = (o: THREE.Object3D) => ({ pos: o.getWorldPosition(v()), q: o.getWorldQuaternion(new THREE.Quaternion()) });
     return { L: s(this.flex.sockets.handL), R: s(this.flex.sockets.handR) };
@@ -304,3 +309,5 @@ export class BlenderRig {
 let loading: Promise<BlenderRig> | null = null;
 /** One copy of the model per page; the clips wait for it before drawing. */
 export const loadBlenderRig = (url: string) => (loading ??= loadFlexander(url).then((f) => new BlenderRig(f)));
+/** Another, separate copy of the model, for clips with more than one Flexander. */
+export const loadExtraRig = (url: string) => loadFlexander(url).then((f) => new BlenderRig(f));

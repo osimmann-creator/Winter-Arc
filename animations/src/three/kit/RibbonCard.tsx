@@ -86,7 +86,7 @@ const letterTexture = (ch: string, fs: number, light: string) => {
   }, 1, 1, 0, 0);
 };
 
-export const RibbonCardOverlay: React.FC<{ f: number; start: number; title: string; pts: string; color: string; dark: string; light?: string; unit?: string; scene: THREE.Scene }> = ({ f, start, title, pts, color, dark, light = '#FFF0B7', unit = 'PTS', scene }) => {
+export const RibbonCardOverlay: React.FC<{ f: number; start: number; title: string; pts: string; color: string; dark: string; light?: string; unit?: string; caption?: string; scene: THREE.Scene }> = ({ f, start, title, pts, color, dark, light = '#FFF0B7', unit = 'PTS', caption, scene }) => {
   const parts = useMemo(() => {
     const fs = Math.min(132, 800 / (title.length * 0.64));
     const meas = document.createElement('canvas').getContext('2d')!;
@@ -203,8 +203,36 @@ export const RibbonCardOverlay: React.FC<{ f: number; start: number; title: stri
     }));
     // the back gets its own face, the right way round, so the flip never reads mirrored
     const coinBack = new THREE.ShapeGeometry(starShape(coinR + 8, coinR - 6, 24), 4);
-    return { fs, W, H, body, shadow, bodyTex, tails: [tail(-1), tail(1)], folds: [fold(-1), fold(1)], letters, coin, coinBack, coinTex, coinR, confetti };
-  }, [title, pts, color, dark, light, unit]);
+    // the caption plate under the ribbon (the inside jokes' punchline)
+    let cap: { tex: THREE.Texture; w: number; h: number } | null = null;
+    if (caption) {
+      const cfs = caption.length > 24 ? 40 : 46;
+      meas.font = `${cfs}px "${TITLE_FONT}"`;
+      const cw = Math.ceil(meas.measureText(caption).width + 72);
+      const ch = Math.ceil(cfs * 1.75);
+      const tex = canvasTex(cw + 8, ch + 8, (c) => {
+        c.translate((cw + 8) / 2, (ch + 8) / 2);
+        c.fillStyle = INK;
+        c.beginPath();
+        c.roundRect(-cw / 2 + 2, -ch / 2 + 8, cw - 4, ch - 6, ch / 2);
+        c.fill();
+        c.fillStyle = '#FFFFFF';
+        c.beginPath();
+        c.roundRect(-cw / 2 + 4, -ch / 2 + 2, cw - 8, ch - 10, ch / 2 - 4);
+        c.fill();
+        c.lineWidth = 7;
+        c.strokeStyle = INK;
+        c.stroke();
+        c.font = `${cfs}px "${TITLE_FONT}"`;
+        c.textAlign = 'center';
+        c.textBaseline = 'middle';
+        c.fillStyle = dark;
+        c.fillText(caption, 0, -2 + cfs * 0.06);
+      }, 1, 1, 0, 0); // a plane's uvs already run 0-1
+      cap = { tex, w: cw + 8, h: ch + 8 };
+    }
+    return { fs, W, H, body, shadow, bodyTex, tails: [tail(-1), tail(1)], folds: [fold(-1), fold(1)], letters, coin, coinBack, coinTex, coinR, confetti, cap };
+  }, [title, pts, color, dark, light, unit, caption]);
 
   const mats = useMemo(
     () => ({
@@ -219,6 +247,7 @@ export const RibbonCardOverlay: React.FC<{ f: number; start: number; title: stri
       coinSide: new THREE.MeshStandardMaterial({ color: GOLD_SH, metalness: 1, roughness: 0.3 }),
       spark: new THREE.SpriteMaterial({ map: glintTexture(), color: new THREE.Color(2.2, 2.2, 2.2), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }),
       confetti: new THREE.MeshBasicMaterial({ color: '#FFFFFF', side: THREE.DoubleSide }),
+      cap: parts.cap ? new THREE.MeshBasicMaterial({ map: parts.cap.tex, transparent: true, depthWrite: false }) : null,
     }),
     [parts, color, dark],
   );
@@ -252,7 +281,10 @@ export const RibbonCardOverlay: React.FC<{ f: number; start: number; title: stri
   const ct = t - 10;
   const ck = springy(ct / 15, 1.4, 5);
   const ang = 3 * Math.PI * (1 - E.out(seg(ct, 0, 26)));
-  const coinY = pxY(96 + 214 + parts.H + 36 + parts.coinR + 20);
+  const capH = parts.cap ? parts.cap.h : 0;
+  const capY = pxY(96 + 214 + parts.H + 26 + capH / 2);
+  const capK = springy((t - 6) / 12, 1.4, 5.5);
+  const coinY = pxY(96 + 214 + parts.H + 36 + (parts.cap ? capH + 18 : 0) + parts.coinR + 20);
   return createPortal(
     <>
       <directionalLight position={[-3, 4, 6]} intensity={2.2} color="#FFF2E0" />
@@ -275,7 +307,7 @@ export const RibbonCardOverlay: React.FC<{ f: number; start: number; title: stri
         <mesh geometry={parts.body} material={[mats.face, mats.side]} />
         {parts.letters.map((l, i) => {
           if (!mats.letters[i]) return null;
-          const t0 = 5 + i * 1.6;
+          const t0 = 5 + i * Math.min(1.6, 24 / parts.letters.length); // long titles finish typing in time
           const lk = springy((t - t0) / 11, 1.5, 5.2);
           const bob = t > t0 + 12 ? Math.sin((t + i * 3.2) / 5.5) * 3.5 : 0;
           const ly = -6 + (1 - Math.min(1, lk)) * 50 - bob;
@@ -284,6 +316,11 @@ export const RibbonCardOverlay: React.FC<{ f: number; start: number; title: stri
           return <mesh key={i} material={mats.letters[i]!} position={[l.x, ly, 24 + i * 0.01]} rotation={[0, 0, -lr]} scale={[sc, sc, 1]}><planeGeometry /></mesh>;
         })}
       </group>
+      {parts.cap && mats.cap && t >= 6 && (
+        <mesh material={mats.cap} position={[0, capY, 0.1]} rotation={[0, 0, ((-2 + (1 - Math.min(1, capK)) * 8) * Math.PI) / 180]} scale={[parts.cap.w * K * Math.max(0.0001, capK), parts.cap.h * K * Math.max(0.0001, capK), 1]}>
+          <planeGeometry />
+        </mesh>
+      )}
       {ct >= 0 && (
         <group position={[0, coinY, 0.2]}>
           <group rotation={[0, ang, ((1 - clamp(ck)) * 40 * Math.PI) / 180]} scale={[K * Math.max(0.0001, ck), K * Math.max(0.0001, ck), K * Math.max(0.0001, ck)]}>
