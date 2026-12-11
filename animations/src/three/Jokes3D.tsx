@@ -12,6 +12,9 @@ import { iron } from './jokes/iron';
 import { bag } from './jokes/bag';
 import { crash } from './jokes/crashout';
 import { fight } from './jokes/fight';
+import { puke } from './jokes/puke';
+import { mma } from './jokes/mma';
+import { radiator } from './jokes/radiator';
 import { grandTheft } from './jokes/grandtheft';
 import { groundhog } from './jokes/groundhog';
 import { nye } from './jokes/nye';
@@ -54,6 +57,9 @@ export const JOKES_3D: Record<string, React.FC<{ debug?: string }>> = {
   'joke-bag-3d': makeClip(bag),
   'joke-crashout-3d': makeClip(crash),
   'joke-fight-3d': makeClip(fight),
+  'joke-puke-3d': makeClip(puke),
+  'joke-mma-3d': makeClip(mma),
+  'joke-radiator-3d': makeClip(radiator),
 };
 /** the composition id for each clip, e.g. Wanted3D */
 export const JOKE_COMPS: [string, string][] = [
@@ -81,6 +87,9 @@ export const JOKE_COMPS: [string, string][] = [
   ['Bag3D', 'joke-bag-3d'],
   ['CrashOut3D', 'joke-crashout-3d'],
   ['Fight3D', 'joke-fight-3d'],
+  ['Puke3D', 'joke-puke-3d'],
+  ['MMA3D', 'joke-mma-3d'],
+  ['Radiator3D', 'joke-radiator-3d'],
 ];
 
 /** Half-size preview of any joke: --props='{"clip":"joke-wanted-3d"}'. */
