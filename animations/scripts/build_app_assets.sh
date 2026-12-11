@@ -63,6 +63,9 @@ Iron3D:joke-iron-3d:3.0:0
 Bag3D:joke-bag-3d:3.3:0
 CrashOut3D:joke-crashout-3d:2.8:0
 Fight3D:joke-fight-3d:3.6:0
+Puke3D:joke-puke-3d:3.0:0
+MMA3D:joke-mma-3d:3.4:0
+Radiator3D:joke-radiator-3d:3.4:0
 GunShow:gym-2:2.3:0
 LegDay:gym-3:2.55:0
 Atlas:gym-4:2.4:0
