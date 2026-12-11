@@ -61,6 +61,8 @@ export type ClipDef<P> = {
   shorts?: boolean;
   /** a stiffer skirt (0..1, the least pull back to the skinned pose for every row): for sitting and rocking poses, where loose cloth flickers between frames */
   skirtStiff?: number;
+  /** hard cuts where a body jumps to a new place: the skirt starts fresh at each, so it doesn't stretch back to the old spot */
+  cuts?: number[];
   fx: (f: number) => FX;
 };
 /** the clip's camera, with its card lift */
@@ -133,7 +135,8 @@ function poseBlender<P>(rig: BlenderRig, def: ClipDef<P>, f: number, st: ClipSta
     const body = bodyOf ? bodyOf(sh) : def.state(sh).body;
     return { body, pose: solve(body) };
   };
-  const f0 = Math.max(0, f - 30);
+  const cut = Math.max(0, ...(def.cuts ?? []).filter((c) => c <= f));
+  const f0 = Math.max(0, f - 30, cut);
   const first = at(f0);
   rig.pose(first.body, first.pose);
   rig.flex.skirt.reset();

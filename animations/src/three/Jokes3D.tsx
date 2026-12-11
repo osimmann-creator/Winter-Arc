@@ -18,6 +18,9 @@ import { radiator } from './jokes/radiator';
 import { momClip } from './jokes/mom';
 import { nets } from './jokes/nets';
 import { liquor } from './jokes/liquor';
+import { satellite } from './jokes/satellite';
+import { philClip } from './jokes/phil';
+import { timesheet } from './jokes/timesheet';
 import { grandTheft } from './jokes/grandtheft';
 import { groundhog } from './jokes/groundhog';
 import { nye } from './jokes/nye';
@@ -66,6 +69,9 @@ export const JOKES_3D: Record<string, React.FC<{ debug?: string }>> = {
   'joke-mom-3d': makeClip(momClip),
   'joke-nets-3d': makeClip(nets),
   'joke-liquor-3d': makeClip(liquor),
+  'joke-satellite-3d': makeClip(satellite),
+  'joke-phil-3d': makeClip(philClip),
+  'joke-timesheet-3d': makeClip(timesheet),
 };
 /** the composition id for each clip, e.g. Wanted3D */
 export const JOKE_COMPS: [string, string][] = [
@@ -99,6 +105,9 @@ export const JOKE_COMPS: [string, string][] = [
   ['Mom3D', 'joke-mom-3d'],
   ['Nets3D', 'joke-nets-3d'],
   ['Liquor3D', 'joke-liquor-3d'],
+  ['Satellite3D', 'joke-satellite-3d'],
+  ['Phil3D', 'joke-phil-3d'],
+  ['Timesheet3D', 'joke-timesheet-3d'],
 ];
 
 /** Half-size preview of any joke: --props='{"clip":"joke-wanted-3d"}'. */

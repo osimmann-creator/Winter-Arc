@@ -346,7 +346,7 @@ export const nets: ClipDef<{ f: number }> = {
   state: ({ t, f }: Shot) => ({ body: jake(t), props: { f } }),
   Props: NetsProps,
   words: [
-    { f: CHIME, text: 'DING DONG', x: 720, y: 600, size: 110, rot: 6, dur: 14 },
+    { f: CHIME, text: 'DING DONG', x: 700, y: 400, size: 110, rot: 6, dur: 14 },
     { f: ARRIVE + 1, text: 'NOOO!', x: 330, y: 620, size: 150, rot: -8, color: '#FF9A3D', dur: 14 },
     { f: GO + 6, text: 'WHOOSH', x: 760, y: 1180, size: 150, rot: -4, dur: 18 },
     { f: BOARD - 1, text: '...the nets.', x: 540, y: 1560, size: 90, rot: -3, dur: 26 },

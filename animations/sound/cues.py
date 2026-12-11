@@ -847,7 +847,7 @@ for _n in (1, 3, 4, 5, 6, 7, 8, 9, 10):
 
 # the Blender-Flexander versions of the inside jokes (Jokes3D) keep their cartoon clips' beats, so they share its sound
 for _n in ('scared', 'grandtheft', 'wanted', 'busted', 'wasted', 'parole', 'partners',
-           'thanksgiving', 'xmas', 'nye', 'groundhog', 'crossing', 'finalcall', 'worthit', 'mycar', 'nomap', 'basement', 'coin', 'bluehair', 'iron', 'bag', 'crashout', 'fight', 'puke', 'mma', 'radiator', 'mom', 'nets', 'liquor'):
+           'thanksgiving', 'xmas', 'nye', 'groundhog', 'crossing', 'finalcall', 'worthit', 'mycar', 'nomap', 'basement', 'coin', 'bluehair', 'iron', 'bag', 'crashout', 'fight', 'puke', 'mma', 'radiator', 'mom', 'nets', 'liquor', 'satellite', 'phil', 'timesheet', 'valentine'):
     CUES['joke-%s-3d' % _n] = CUES['joke-%s' % _n]
 CUES['joke-warhero-3d'] = [  # War Hero: the parade marches in 0-62, stop 62, the medal falls 66-74 (DING 75), confetti 78/84, bounces 88/98/108, card 120
     C(0, 'city', -22, d=2.4, fi=0.3, fo=0.6), cheer(0, -18, d=2.2), *steps(list(range(2, 62, 6)), g=-15),
