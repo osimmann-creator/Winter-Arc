@@ -51,6 +51,9 @@ Thanksgiving3D:joke-thanksgiving-3d:3.0:0
 Xmas3D:joke-xmas-3d:3.3:0
 Nye3D:joke-nye-3d:3.0:0
 Groundhog3D:joke-groundhog-3d:3.0:0
+Crossing3D:joke-crossing-3d:3.2:0
+FinalCall3D:joke-finalcall-3d:2.9:0
+Worthit3D:joke-worthit-3d:2.4:0
 GunShow:gym-2:2.3:0
 LegDay:gym-3:2.55:0
 Atlas:gym-4:2.4:0

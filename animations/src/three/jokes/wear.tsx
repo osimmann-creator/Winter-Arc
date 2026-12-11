@@ -67,3 +67,19 @@ export const Medal: React.FC<{ ribbon?: string }> = ({ ribbon = '#C9242E' }) => 
 );
 
 export const qFrom = (head: Socket | undefined) => head?.q ?? new THREE.Quaternion();
+
+/** A knit beanie with a turned-up cuff and a bobble on top. */
+export const Beanie: React.FC<{ c?: string; dark?: string }> = ({ c = '#2FA36B', dark = '#1F7A4D' }) => {
+  const knit = mat(c, { r: 0.95 });
+  return (
+    <group>
+      <mesh castShadow scale={[1.12, 1.02, 1.18]} material={knit}>
+        <sphereGeometry args={[0.124, 28, 14, 0, Math.PI * 2, 0, Math.PI * 0.56]} />
+      </mesh>
+      <mesh position={[0, -0.006, 0]} rotation={[Math.PI / 2, 0, 0]} scale={[1.12, 1.18, 1]} castShadow material={mat(dark, { r: 0.95 })}>
+        <torusGeometry args={[0.122, 0.022, 10, 32]} />
+      </mesh>
+      <Ball p={[0, 0.138, 0]} r={0.036} c={dark} o={{ r: 1 }} />
+    </group>
+  );
+};
