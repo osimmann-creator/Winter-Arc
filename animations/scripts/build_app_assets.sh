@@ -54,6 +54,12 @@ Groundhog3D:joke-groundhog-3d:3.0:0
 Crossing3D:joke-crossing-3d:3.2:0
 FinalCall3D:joke-finalcall-3d:2.9:0
 Worthit3D:joke-worthit-3d:2.4:0
+MyCar3D:joke-mycar-3d:2.6:0
+NoMap3D:joke-nomap-3d:3.3:0
+Basement3D:joke-basement-3d:2.3:0
+Coin3D:joke-coin-3d:3.3:0
+BlueHair3D:joke-bluehair-3d:3.0:0
+Iron3D:joke-iron-3d:3.0:0
 GunShow:gym-2:2.3:0
 LegDay:gym-3:2.55:0
 Atlas:gym-4:2.4:0
