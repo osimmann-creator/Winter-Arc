@@ -59,6 +59,8 @@ export type ClipDef<P> = {
   cardLift?: number;
   /** cream shorts under the tunic, for poses where the skirt rides up (sitting, lying) */
   shorts?: boolean;
+  /** a stiffer skirt (0..1, the least pull back to the skinned pose for every row): for sitting and rocking poses, where loose cloth flickers between frames */
+  skirtStiff?: number;
   fx: (f: number) => FX;
 };
 /** the clip's camera, with its card lift */
@@ -111,6 +113,16 @@ const EnvCapture: React.FC<{ hide: React.RefObject<THREE.Object3D | null>[]; ove
     };
   }, [gl, scene, hide, overlay, at]);
   return null;
+};
+
+/** Raise every row of the skirt cloth to at least k of a full pull back to its skinned pose. */
+const stiff0 = new WeakMap<object, number[]>();
+const stiffen = (flex: { skirt: { ok: boolean; stiff: number[] } }, k?: number) => {
+  if (!flex.skirt.ok) return;
+  // the main rig is shared between clips: always start from the model's own values
+  const base = stiff0.get(flex.skirt) ?? flex.skirt.stiff.slice();
+  stiff0.set(flex.skirt, base);
+  flex.skirt.stiff = base.map((s, j) => (j === 0 || !k ? s : Math.max(s, k)));
 };
 
 /** Pose the Blender Flexander for output frame f, running his skirt over the second before it so every frame comes out the same. */
@@ -250,8 +262,8 @@ export function makeClip<P>(def: ClipDef<P>): React.FC<{ debug?: string }> {
     const [crew, setCrew] = useState<BlenderRig[]>([]);
     useEffect(() => {
       const url = staticFile('flexander/flexander.min.glb');
-      const model = def.character === 'blender' ? loadBlenderRig(url).then((r) => { if (def.shorts) addShorts(r.flex); setRig(r); }, cancelRender) : Promise.resolve();
-      const extra = Promise.all((def.cast ?? []).map(() => loadExtraRig(url))).then((rs) => { if (def.shorts) rs.forEach((r) => addShorts(r.flex)); setCrew(rs); }, cancelRender);
+      const model = def.character === 'blender' ? loadBlenderRig(url).then((r) => { if (def.shorts) addShorts(r.flex); stiffen(r.flex, def.skirtStiff); setRig(r); }, cancelRender) : Promise.resolve();
+      const extra = Promise.all((def.cast ?? []).map(() => loadExtraRig(url))).then((rs) => { if (def.shorts) rs.forEach((r) => addShorts(r.flex)); rs.forEach((r) => stiffen(r.flex, def.skirtStiff)); setCrew(rs); }, cancelRender);
       const fonts = Promise.all([document.fonts.load(`98px ${SFX_FONT}`), document.fonts.load(`98px "${TITLE_FONT}"`)]).catch(() => undefined);
       Promise.all([model, extra, fonts]).then(() => setReady(true));
     }, []);

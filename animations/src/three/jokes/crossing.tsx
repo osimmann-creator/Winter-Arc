@@ -16,13 +16,12 @@ import { Beanie, OnHead } from './wear';
 // darkens and the camera creeps in (0-86). Thunder (84), a lightning flash
 // (88, again at 99) lights TURN BACK on the shore: KRAKOOM! The grins turn
 // to terror (92), arms up, they hop, "!" "!!" "!" (93/95/97), the canoe
-// rocks, and everything fades to black (104-118). Card at 120.
+// rocks, and the canoe keeps drifting on toward the island. Card at 120.
 
 const THUNDER = 84;
 const FLASH = 88;
 const FLASH2 = 99;
 const TERROR = 92;
-const FADE = 104;
 const CARD = 120;
 
 // ---------------------------------------------------------------- the canoe and where it is
@@ -43,7 +42,7 @@ const boatAt = (f: number) => {
   const shake = f >= TERROR + 2 ? Math.exp(-(f - TERROR - 2) / 7) : 0;
   const roll = 0.028 * Math.sin((f / 30) * Math.PI * 2 * 0.55) + 0.05 * shake * Math.sin(f * 2.3) + 0.01 * Math.sin(f * 0.21 + 1);
   const pitch = 0.012 * Math.sin((f / 30) * Math.PI * 2 * 0.4 + 0.8) + 0.02 * shake * Math.sin(f * 1.7 + 1);
-  const pos = v(0.1 * (f / 120), 0.012 * Math.sin((f / 30) * Math.PI * 2 * 0.5) - 0.025 * shake * Math.abs(Math.sin(f * 1.4)), 0.35 - 0.8 * (f / 120));
+  const pos = v(0.15 * (f / 165), 0.012 * Math.sin((f / 30) * Math.PI * 2 * 0.5) - 0.025 * shake * Math.abs(Math.sin(f * 1.4)), 0.35 - 2.3 * (f / 165));
   const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(pitch, 0, roll, 'YXZ'));
   return { pos, q, roll, pitch };
 };
@@ -53,31 +52,33 @@ const onBoat = (f: number, p: THREE.Vector3) => {
 };
 
 // ---------------------------------------------------------------- the crew
-type Crew = { seat: number; face: (t: number) => ReturnType<ReturnType<typeof faceTimeline>>; relaxed: (t: number) => { armL: ArmPose; armR: ArmPose; grabL?: THREE.Vector3; grabR?: THREE.Vector3; head: [number, number, number]; lean: [number, number] }; scared: { armL: ArmPose; armR: ArmPose }; delay: number };
+type Crew = { seat: number; holdOn?: boolean; face: (t: number) => ReturnType<ReturnType<typeof faceTimeline>>; relaxed: (t: number) => { armL: ArmPose; armR: ArmPose; grabL?: THREE.Vector3; grabR?: THREE.Vector3; head: [number, number, number]; lean: [number, number] }; scared: { armL: ArmPose; armR: ArmPose }; delay: number };
 const gunwale = (z: number, side: number) => v(side * (halfW(z) - 0.02), sheerY(z) + 0.035, z);
 const arm = (at: [number, number, number], shape: ArmPose['shape'] = 'open'): ArmPose => ({ at, axis: [0, 0, 1], pole: [1, -0.1, -0.6], shape, palm: [0, -1, 0] });
 const CREW: Crew[] = [
   {
-    // the friend in the bow seat, nearest us: hands on his knees, looking about
+    // the friend in the bow seat, nearest us: both hands on the gunwales, looking about
     seat: SEATS[0],
     face: faceTimeline([[0, 'grin'], [40, 'happy'], [62, 'grin'], [THUNDER, 'wow'], [TERROR + 1, 'panic']], { blinks: [22, 58, 79] }),
-    relaxed: (t) => ({ armL: ARM.knees, armR: ARM.knees, head: [0.05, 0.25 * Math.sin(t * 0.045) - 0.12, 0.04], lean: [0.08, 0] }),
+    relaxed: (t) => ({ armL: arm([0.45, -0.1, 0.1]), armR: arm([0.45, -0.1, 0.1]), grabL: gunwale(SEATS[0] + 0.12, 1), grabR: gunwale(SEATS[0] + 0.12, -1), head: [0.05, 0.25 * Math.sin(t * 0.045) - 0.12, 0.04], lean: [0.08, 0] }),
     scared: { armL: ARM.panic, armR: ARM.panic },
     delay: 0,
   },
   {
-    // Osim in the middle: leaning back, both arms along the gunwales, very pleased with himself
+    // Osim in the middle: leaning back, gripping both gunwales, very pleased with himself; he holds on through the terror
     seat: SEATS[1],
+    holdOn: true,
     face: faceTimeline([[0, 'grin'], [34, 'smile'], [52, 'grin'], [THUNDER, 'wow'], [TERROR, 'panic']], { blinks: [16, 48, 74] }),
     relaxed: () => ({ armL: arm([0.5, -0.05, -0.12]), armR: arm([0.5, -0.05, -0.12]), grabL: gunwale(-0.12, 1), grabR: gunwale(-0.12, -1), head: [0.02, 0, 0], lean: [-0.12, 0] }),
     scared: { armL: ARM.surrender, armR: ARM.surrender },
     delay: 1,
   },
   {
-    // the friend in the stern seat, in the green beanie: one hand on the gunwale
+    // the friend in the stern seat, in the green beanie: both hands on the gunwales, holding on through the terror
     seat: SEATS[2],
+    holdOn: true,
     face: faceTimeline([[0, 'happy'], [28, 'grin'], [66, 'smile'], [THUNDER, 'wow'], [TERROR + 2, 'panic']], { blinks: [10, 44, 70] }),
-    relaxed: (t) => ({ armL: arm([0.5, -0.08, 0.0]), armR: ARM.knees, grabL: gunwale(SEATS[2] + 0.05, 1), head: [0.04, -0.15 + 0.12 * Math.sin(t * 0.05 + 2), -0.05], lean: [0.02, 0.04] }),
+    relaxed: (t) => ({ armL: arm([0.5, -0.08, 0.0]), armR: arm([0.5, -0.08, 0.0]), grabL: gunwale(SEATS[2] + 0.08, 1), grabR: gunwale(SEATS[2] + 0.08, -1), head: [0.04, -0.15 + 0.12 * Math.sin(t * 0.05 + 2), -0.05], lean: [0.02, 0.04] }),
     scared: { armL: ARM.cheer, armR: ARM.panic },
     delay: 2,
   },
@@ -113,8 +114,10 @@ const crewBody = (c: Crew, f: number, t: number, camAz: number): BodySpec => {
     face,
     shrug: 0.12 + 0.18 * scare + 0.1 * flinch,
   });
-  if (rel.grabL) reach(body, 'L', onBoat(f, rel.grabL), 1 - scare, 'open');
-  if (rel.grabR) reach(body, 'R', onBoat(f, rel.grabR), 1 - scare, 'open');
+  // hands wrapped round the gunwales; those who hold on keep gripping, white-knuckled, through the terror
+  const hold = c.holdOn ? 1 : 1 - scare;
+  if (rel.grabL) reach(body, 'L', onBoat(f, rel.grabL), hold, 'grip');
+  if (rel.grabR) reach(body, 'R', onBoat(f, rel.grabR), hold, 'grip');
   return body;
 };
 
@@ -597,7 +600,7 @@ const Set: React.FC<{ f: number }> = ({ f }) => {
   );
 };
 
-// ---------------------------------------------------------------- the props: the friends' hats; the flash and the blackout
+// ---------------------------------------------------------------- the props: the friends' hats; the lightning flash
 type Props = { f: number };
 const CrossingProps: React.FC<{ shot: Shot; props: Props; rig?: RigView; cast?: CastView[] }> = ({ cast }) => (
   <>
@@ -606,19 +609,13 @@ const CrossingProps: React.FC<{ shot: Shot; props: Props; rig?: RigView; cast?: 
     </OnHead>
   </>
 );
-const Blackout: React.FC<{ shot: Shot; scene: THREE.Scene }> = ({ shot: { f }, scene }) => {
-  const mats = useMemo(() => ({ black: new THREE.MeshBasicMaterial({ color: '#07060B', transparent: true, depthTest: false, depthWrite: false, toneMapped: false }), white: new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 2.5, 2.8), transparent: true, depthTest: false, depthWrite: false, toneMapped: false }) }), []);
+const Flash: React.FC<{ shot: Shot; scene: THREE.Scene }> = ({ shot: { f }, scene }) => {
+  const mats = useMemo(() => ({ white: new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 2.5, 2.8), transparent: true, depthTest: false, depthWrite: false, toneMapped: false }) }), []);
   mats.white.opacity = f === FLASH ? 0.45 : f === FLASH2 ? 0.3 : 0;
-  mats.black.opacity = E.in(seg(f, FADE, FADE + 14));
   return createPortal(
     <>
       {mats.white.opacity > 0.001 && (
         <mesh material={mats.white} renderOrder={10} position={[0, 0, -1]} scale={[8, 8, 1]}>
-          <planeGeometry />
-        </mesh>
-      )}
-      {mats.black.opacity > 0.001 && (
-        <mesh material={mats.black} renderOrder={-50} position={[0, 0, -2]} scale={[10, 10, 1]}>
           <planeGeometry />
         </mesh>
       )}
@@ -642,14 +639,14 @@ export const crossing: ClipDef<Props> = {
       dist: [[0, 6.8], [86, 5.7], [165, 5.6]],
       ty: [[0, 0.95], [165, 0.95]],
       tx: [[0, 0.0], [165, 0.05]],
-      tz: [[0, 0.1], [86, -0.3], [165, -0.4]],
+      tz: [[0, 0.1], [86, -0.35], [165, -0.6]],
       fov: [[0, 36], [165, 36]],
     },
     [[FLASH, 0.9], [TERROR + 2, 0.5]],
   ),
   state: ({ f, t, cam }: Shot) => ({ body: crewBody(CREW[1], f, t, cam.az), props: { f } }),
   Props: CrossingProps,
-  Overlay: Blackout,
+  Overlay: Flash,
   words: [
     { f: FLASH, text: 'KRAKOOM!', x: 540, y: 400, size: 150, rot: -6, color: '#FFF6B8' },
     { f: 93, text: '!', x: 230, y: 980, size: 120, rot: -10, color: '#FFD064', dur: 18 },
@@ -657,6 +654,8 @@ export const crossing: ClipDef<Props> = {
     { f: 97, text: '!', x: 880, y: 830, size: 120, rot: 8, color: '#FFD064', dur: 14 },
   ],
   shorts: true,
+  skirtStiff: 0.75,
+  cardLift: 0.12,
   card: { kind: 'ribbon', title: 'THE CROSSING', start: CARD, pts: '3', unit: 'MEN', caption: 'IN LOVING MEMORY (THEY’RE FINE)', color: '#3A4766', dark: '#232A45', light: '#C9D6F2' },
   fx: fxHits([[FLASH, 1.0], [FLASH2, 0.5]], { bloom: 0.9, exp: 1.0 }),
 };

@@ -4,6 +4,8 @@ import * as THREE from 'three';
 export declare class SkirtCloth {
   ok: boolean;
   mesh: THREE.Mesh;
+  /** per row, top (0) to hem: how hard each row is pulled back to the skinned pose every step */
+  stiff: number[];
   reset(): void;
   step(dt: number): void;
 }

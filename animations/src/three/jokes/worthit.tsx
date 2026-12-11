@@ -35,6 +35,8 @@ const SEAT = v(0, 0.46, -0.12);
 const TABLE = v(0, 0.74, 0.5);
 const B_BITE = v(0.0, 1.1, 0.2);
 const B_LOW = v(0.0, 0.93, 0.34);
+/** the size of the burger in his hands */
+const BS = 0.68;
 
 /** the plane: right to left across the sky, climbing a little */
 const planeAt = (f: number) => {
@@ -80,7 +82,7 @@ const osimBody = (t: number): BodySpec => {
     shrug: 0.1 + 0.42 * shrug,
   });
   const bg = burgerAt(t);
-  const side = new THREE.Vector3(0.135, -0.01, 0);
+  const side = new THREE.Vector3(BS * 0.138, -0.01, 0);
   reach(b, 'L', bg.p.clone().add(side), 1, 'grip');
   reach(b, 'R', bg.p.clone().sub(side).add(v(0, -0.02, 0)), 1, 'grip');
   return b;
@@ -375,6 +377,90 @@ const Drink: React.FC<{ p: [number, number, number] }> = ({ p }) => (
   </group>
 );
 
+// ---------------------------------------------------------------- the seafront behind the patio: a railing, the beach, the sea, the hills
+const PROM_Z = -11;
+const seaTex = () =>
+  picture('wi-sea', 512, 512, (c, w, h, r) => {
+    c.fillStyle = '#3E93C9';
+    c.fillRect(0, 0, w, h);
+    for (let i = 0; i < 900; i++) {
+      const y = r() * h;
+      const x = r() * w;
+      const l = 10 + r() * 50;
+      c.fillStyle = r() < 0.5 ? 'rgba(255,240,214,0.35)' : 'rgba(22,84,140,0.35)';
+      c.fillRect(x, y, l, 1 + r() * 2);
+    }
+  });
+const sandTex = () =>
+  paint('wi-sand', 512, 512, 23, (k, w, h, r) => {
+    k.c.fillStyle = '#EED3A4';
+    k.c.fillRect(0, 0, w, h);
+    for (let q = 0; q < 40; q++) blot(k.c, w, h, r() * w, r() * h, 20 + r() * 60, r() < 0.5 ? '214,182,132' : '252,232,196', 0.2);
+    grain(k.c, w, h, r, 14);
+    k.b.fillStyle = '#808080';
+    k.b.fillRect(0, 0, w, h);
+    grain(k.b, w, h, r, 40);
+    k.g.fillStyle = '#E8E8E8';
+    k.g.fillRect(0, 0, w, h);
+  });
+const Seafront: React.FC<{ f: number }> = ({ f }) => {
+  const sea = useMemo(() => {
+    const t = seaTex().clone();
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(10, 6);
+    t.needsUpdate = true;
+    return new THREE.MeshStandardMaterial({ map: t, roughness: 0.12, metalness: 0.25 });
+  }, []);
+  sea.map!.offset.set(f * 0.0006, f * 0.0012);
+  const sand = surface('wi-sandMat', sandTex(), { bumpScale: 0.4 });
+  const posts = Array.from({ length: 41 }, (_, i) => -20 + i);
+  const SY = -0.9;
+  return (
+    <group>
+      {/* the sea wall and the white balustrade along the edge of the patio */}
+      <Box p={[0, -0.45, PROM_Z - 0.15]} s={[60, 0.9, 0.3]} c="#E6D6BC" r={0.02} o={{ r: 0.85 }} />
+      <Box p={[0, 0.06, PROM_Z + 0.05]} s={[60, 0.12, 0.34]} c="#F4ECDE" r={0.03} o={{ r: 0.7 }} />
+      <Box p={[0, 0.9, PROM_Z + 0.05]} s={[60, 0.08, 0.22]} c="#FFF8EC" r={0.03} o={{ r: 0.6 }} />
+      {posts.map((x) => (
+        <Cyl key={x} p={[x, 0.48, PROM_Z + 0.05]} r={0.05} r2={0.075} h={0.76} c="#FFF6E8" o={{ r: 0.65 }} n={10} />
+      ))}
+      {/* the beach, a few umbrellas on it, and the sea out to the horizon */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, SY, PROM_Z - 6]} receiveShadow material={sand}>
+        <planeGeometry args={[80, 12]} />
+      </mesh>
+      {[[-7, -14, '#E05A47'], [-2.5, -15.5, '#3E8ED8'], [3.5, -14.5, '#FFC93C'], [9, -15.8, '#E05A47']].map(([x, z, c], i) => (
+        <group key={i} position={[x as number, SY, z as number]} rotation={[0.08 * (i % 2 ? 1 : -1), 0, 0.06]}>
+          <Cyl p={[0, 0.9, 0]} r={0.025} h={1.8} c="#F2F2F2" />
+          <mesh position={[0, 1.8, 0]} material={mat(c as string, { r: 0.7, side: THREE.DoubleSide })} castShadow>
+            <coneGeometry args={[1.0, 0.35, 12, 1, true]} />
+          </mesh>
+          <Box p={[0.9, 0.04, 0.4]} s={[0.7, 0.04, 1.5]} c={i % 2 ? '#FFFFFF' : '#7CF2B0'} r={0.01} />
+        </group>
+      ))}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, SY - 0.05, -48]} material={sea}>
+        <planeGeometry args={[160, 52]} />
+      </mesh>
+      {/* the surf line */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, SY - 0.03, PROM_Z - 11.6]} material={glow('#FFFFFF', 0.25)}>
+        <planeGeometry args={[80, 0.5]} />
+      </mesh>
+      {/* green hills on the far side of the bay, hazy with distance */}
+      {[[-34, -62, 26, 9, '#7FA89A'], [-10, -66, 30, 6, '#8DB3AA'], [22, -63, 34, 11, '#789F93'], [46, -60, 22, 7, '#86AEA3']].map(([x, z, sx, sy, c], i) => (
+        <mesh key={i} position={[x as number, SY - 1, z as number]} scale={[sx as number, sy as number, 6]} material={mat(c as string, { r: 0.95 })}>
+          <sphereGeometry args={[1, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2]} />
+        </mesh>
+      ))}
+      {/* a sailboat out in the bay */}
+      <group position={[-9 + f * 0.01, SY, -38]}>
+        <Box p={[0, 0.2, 0]} s={[2.2, 0.4, 0.7]} c="#FFFFFF" r={0.1} />
+        <mesh position={[0.1, 1.9, 0]} material={mat('#FFFDF6', { r: 0.6, side: THREE.DoubleSide })}>
+          <shapeGeometry args={[new THREE.Shape([new THREE.Vector2(0, 0), new THREE.Vector2(1.1, 0), new THREE.Vector2(0, 2.8)].map((p) => p.clone().sub(new THREE.Vector2(0, 1.4))))]} />
+        </mesh>
+      </group>
+    </group>
+  );
+};
+
 // ---------------------------------------------------------------- the set
 const Set: React.FC<{ f: number }> = ({ f }) => {
   const tl = tiles();
@@ -432,12 +518,14 @@ const Set: React.FC<{ f: number }> = ({ f }) => {
       <directionalLight position={[5, 4, -7]} color="#FFE2B0" intensity={1.4} />
       <hemisphereLight args={['#9CCBF5', '#C98F5E', 1.0]} />
       {/* ---- the patio, the stand, palms */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, -10]} receiveShadow material={patio} geometry={useMemo(() => {
-        const g = new THREE.PlaneGeometry(60, 50);
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, PROM_Z / 2 + 7]} receiveShadow material={patio} geometry={useMemo(() => {
+        const D = 14 - PROM_Z;
+        const g = new THREE.PlaneGeometry(60, D);
         const uv = g.attributes.uv;
-        for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 60 / 2.4, uv.getY(i) * 50 / 2.4);
+        for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 60 / 2.4, uv.getY(i) * D / 2.4);
         return g;
       }, [])} />
+      <Seafront f={f} />
       <Stand />
       <PalmTree p={[-1.5, 0, -4.2]} h={5.6} lean={-0.35} seed={3} />
       <PalmTree p={[5.2, 0, -10]} h={6.2} lean={0.3} seed={7} />
@@ -482,7 +570,7 @@ const WorthProps: React.FC<{ shot: Shot; props: Props; rig?: RigView; cast?: Cas
   const b = burgerAt(f);
   return (
     <>
-      <group position={b.p.clone().add(v(0, -0.06, 0))} rotation={[b.tilt, 0, 0]}>
+      <group position={b.p.clone().add(v(0, -0.08 * BS, 0))} rotation={[b.tilt, 0, 0]} scale={BS}>
         <BurgerModel bitten={f >= CHOMP} />
       </group>
       {HEARTS.map(([f0, x, y, z], i) => {

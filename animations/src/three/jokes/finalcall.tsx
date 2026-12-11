@@ -130,7 +130,7 @@ const osimBody = (t: number): BodySpec => {
   const trail = (side: number) => {
     const real = v(base.x, h, base.z);
     const kick = 0.06 * Math.sin((t - DIVE) * 1.3 + side);
-    return real.clone().add(DIR.clone().multiplyScalar(-1.12)).add(SIDE.clone().multiplyScalar(0.1 * side)).add(v(0, 0.18 + kick, 0));
+    return real.clone().add(DIR.clone().multiplyScalar(-1.4)).add(SIDE.clone().multiplyScalar(0.09 * side)).add(v(0, 0.12 + kick, 0));
   };
   const kf = E.sine(seg(t, DIVE, DIVE + 4));
   const foot = (side: number, ft: BodySpec['feet']['L']) => {
