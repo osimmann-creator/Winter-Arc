@@ -567,6 +567,12 @@ export const once = <M extends THREE.Material>(key: string, make: () => M): M =>
 /** A standard material wearing painted maps (roughness and bump only where painted). */
 export const surface = (key: string, maps: Maps, o: THREE.MeshStandardMaterialParameters = {}) =>
   once(`surf|${key}`, () => new THREE.MeshStandardMaterial({ map: maps.map, bumpMap: maps.bump, roughnessMap: maps.rough, roughness: 1, bumpScale: 1, ...o }));
+/** Snow for domes and balls: no bump map, because a bump map on a sphere's pole (or a squashed dome) gives NaN normals that the bloom spreads over the whole frame. */
+export const snowSoft = (seed = 14) =>
+  once(`snowSoft|${seed}`, () => {
+    const m = snowMaps(seed);
+    return new THREE.MeshStandardMaterial({ map: m.map, roughnessMap: m.rough, roughness: 1 });
+  });
 /** Plain colours, metals and glows. */
 export const plain = (color: string, o: THREE.MeshStandardMaterialParameters = {}) => once(`plain|${color}|${JSON.stringify(o)}`, () => new THREE.MeshStandardMaterial({ color, roughness: 0.6, ...o }));
 export const glow = (color: THREE.ColorRepresentation, k = 3) => once(`glow|${new THREE.Color(color).getHexString()}|${k}`, () => new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(k), toneMapped: true }));
