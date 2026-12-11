@@ -63,6 +63,8 @@ export type ClipDef<P> = {
   skirtStiff?: number;
   /** hard cuts where a body jumps to a new place: the skirt starts fresh at each, so it doesn't stretch back to the old spot */
   cuts?: number[];
+  /** the height the skirt's hem can't swing below, by frame (default: the ground at 0) */
+  skirtFloor?: (f: number) => number;
   fx: (f: number) => FX;
 };
 /** the clip's camera, with its card lift */
@@ -138,6 +140,8 @@ function poseBlender<P>(rig: BlenderRig, def: ClipDef<P>, f: number, st: ClipSta
   const cut = Math.max(0, ...(def.cuts ?? []).filter((c) => c <= f));
   const f0 = Math.max(0, f - 30, cut);
   const first = at(f0);
+  const floorAt = (ff: number) => { rig.flex.skirt.floor = def.skirtFloor ? def.skirtFloor(ff) : 0; };
+  floorAt(f0);
   rig.pose(first.body, first.pose);
   rig.flex.skirt.reset();
   // the face eases between expressions: average the last three frames' morphs
@@ -148,12 +152,14 @@ function poseBlender<P>(rig: BlenderRig, def: ClipDef<P>, f: number, st: ClipSta
     const m = faceMorphs(s.body.face);
     if (k >= steps - 6) recent.push(m);
     rig.pose(s.body, s.pose, m);
+    floorAt(f0 + k / 2);
     rig.flex.skirt.step(1 / 60);
   }
   recent.push(faceMorphs(st.body.face));
   const morphs: Record<string, number> = {};
   for (const m of recent) for (const [n, w] of Object.entries(m)) morphs[n] = (morphs[n] ?? 0) + w / recent.length;
   rig.pose(st.body, pose, morphs);
+  floorAt(f);
   rig.flex.skirt.step(steps > 0 ? 1 / 60 : 0);
   return rig.read(pose);
 }

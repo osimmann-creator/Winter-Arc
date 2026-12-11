@@ -197,14 +197,14 @@ const TsProps: React.FC<{ shot: Shot; pose: Pose; props: { f: number }; rig?: Ri
       <Laptop f={f} />
       <Phone s={hr} f={f} />
       {/* the notification over his phone */}
-      {note > 0 && hr && (
-        <group position={hr.pos.clone().add(v(0.05, 0.42, 0.15))} scale={note}>
+      {note > 0 && head && (
+        <group position={head.pos.clone().add(v(0.06, 0.36, 0.08))} rotation={[0, 0.7, 0]} scale={note * 0.8}>
           <Sign w={0.62} h={0.24} text="TIME SHEET|DUE 11:59" bg="#FFFFFF" fg="#1A1A22" depth={0.02} glow={0.15} radius={30} />
           <Sign p={[-0.24, 0.1, 0.012]} w={0.12} h={0.05} text="WORK" bg="#2F66E6" fg="#FFFFFF" depth={0.004} border={null} radius={20} />
         </group>
       )}
       {ok > 0 && (
-        <group position={[LAPTOP.x - 0.14, LAPTOP.y + 0.5, LAPTOP.z + 0.1]} rotation={[0, 0.6, 0]} scale={ok}>
+        <group position={[LAPTOP.x + 0.05, LAPTOP.y + 0.95, LAPTOP.z + 0.45]} rotation={[0, 0.9, 0]} scale={ok * 0.85}>
           <Sign w={0.56} h={0.2} text="SUBMITTED 11:59" bg="#2FD27A" fg="#FFFFFF" depth={0.03} glow={0.5} radius={30} />
         </group>
       )}
@@ -217,7 +217,7 @@ const TsProps: React.FC<{ shot: Shot; pose: Pose; props: { f: number }; rig?: Ri
         <Beanie c="#B45AC8" dark="#7A3B9E" />
       </OnHead>
       {head && (
-        <group position={[head.pos.x, head.pos.y + 0.44, head.pos.z]} scale={E.back(seg(f, 3, 8)) * out}>
+        <group position={[head.pos.x, head.pos.y + 0.44, head.pos.z]} scale={E.back(seg(f, 3, 8)) * out * (1 - note)}>
           <Sign w={0.46} h={0.15} text="JAKE" bg={ORANGE} fg="#FFFFFF" depth={0.03} glow={0.2} radius={40} />
         </group>
       )}
@@ -374,9 +374,9 @@ export const timesheet: ClipDef<{ f: number }> = {
   cast: [({ t }) => bro(t, BRO1), ({ t }) => bro(t, BRO2)],
   camera: camDef(
     {
-      az: [[0, 30], [BUZZ, 34], [READ, 40], [POP, 44], [SLAM, 52], [TYPE, 58], [60, 54], [75, 62], [PRESS - 4, 66], [PRESS + 6, 74], [VICTORY - 1, 76], [VICTORY, 36], [CARD, 30], [165, 32]],
+      az: [[0, 30], [BUZZ, 34], [READ, 40], [POP, 44], [SLAM, 52], [TYPE, 58], [60, 54], [75, 62], [PRESS - 4, 64], [PRESS + 6, 62], [VICTORY - 1, 60], [VICTORY, 36], [CARD, 30], [165, 32]],
       y: [[0, 1.5], [READ, 1.6], [SLAM, 1.6], [TYPE, 1.55], [PRESS - 4, 1.5], [VICTORY - 1, 1.55], [VICTORY, 1.5], [165, 1.5]],
-      dist: [[0, 3.6], [BUZZ, 3.0], [READ, 2.2], [POP, 2.0], [SLAM, 2.8], [TYPE, 2.4], [75, 2.2], [PRESS - 4, 2.0], [PRESS + 6, 1.7], [VICTORY - 1, 1.75], [VICTORY, 3.4], [CARD, 3.6], [165, 3.8]],
+      dist: [[0, 3.6], [BUZZ, 3.0], [READ, 2.2], [POP, 2.0], [SLAM, 2.8], [TYPE, 2.4], [75, 2.2], [PRESS - 4, 2.1], [PRESS + 6, 2.3], [VICTORY - 1, 2.35], [VICTORY, 3.4], [CARD, 3.6], [165, 3.8]],
       ty: [[0, 1.2], [BUZZ, 1.3], [READ, 1.45], [POP, 1.5], [SLAM, 1.25], [TYPE, 1.3], [PRESS - 4, 1.3], [PRESS + 6, 1.28], [VICTORY - 1, 1.28], [VICTORY, 1.35], [165, 1.3]],
       tx: [[0, -0.1], [READ, 0.0], [SLAM, 0.15], [TYPE, 0.2], [PRESS - 4, 0.2], [PRESS + 6, 0.26], [VICTORY - 1, 0.26], [VICTORY, 0.0], [165, -0.1]],
       tz: [[0, -0.2], [READ, 0], [SLAM, 0], [VICTORY, -0.1], [165, -0.2]],

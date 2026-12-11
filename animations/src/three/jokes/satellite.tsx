@@ -284,7 +284,7 @@ const Deck: React.FC<{ f: number }> = ({ f }) => {
       <directionalLight position={[-6, 10, -8]} color="#9FB4FF" intensity={0.9} />
       <pointLight position={[0, 2.5, -0.4]} color="#FFC77A" intensity={7} distance={0} decay={2} castShadow shadow-mapSize={[1024, 1024]} shadow-bias={-0.0008} shadow-normalBias={0.05} />
       <pointLight position={[0, 1.6, 2.2]} color="#FFD9A0" intensity={2.5} distance={6} decay={2} />
-      <pointLight position={[0, 0.3, -0.1]} color="#FF9A3A" intensity={40 * flare} distance={6} decay={2} />
+      <pointLight position={[0, 0.3, -0.1]} color="#FF9A3A" intensity={12 * flare} distance={5} decay={2} />
       {/* the deck and the yard */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]} material={wood} receiveShadow geometry={geo('satDeckGeo', () => metric(new THREE.PlaneGeometry(6.4, 4.4), 1.6))} />
       <Box p={[0, -0.12, 0]} s={[6.4, 0.22, 4.4]} c="#6A4A30" r={0.01} />
@@ -446,6 +446,7 @@ export const satellite: ClipDef<{ f: number }> = {
   remap: makeRemap(),
   character: 'blender',
   cuts: [SPACE],
+  skirtFloor: (f) => (f < SPACE ? 0 : f < ARRIVE - 2 ? -100 : PORCH),
   cast: [({ t }) => bro(t, B1, b1R, b1L), ({ t }) => bro(t, B2, b2R, b2L)],
   camera: camDef(
     {
