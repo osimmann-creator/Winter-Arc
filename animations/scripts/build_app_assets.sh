@@ -72,6 +72,7 @@ Liquor3D:joke-liquor-3d:3.6:0
 Satellite3D:joke-satellite-3d:3.5:0
 Phil3D:joke-phil-3d:3.1:0
 Timesheet3D:joke-timesheet-3d:3.5:0
+Valentine3D:joke-valentine-3d:1.7:0
 GunShow:gym-2:2.3:0
 LegDay:gym-3:2.55:0
 Atlas:gym-4:2.4:0
