@@ -97,3 +97,41 @@ export const addShorts = (flex: Flexander, color = '#EFE6CF') => {
   shell.receiveShadow = true;
   (body.parent ?? flex.root).add(shell);
 };
+
+/** Tints his hands (and the fingers) a colour, fading in at the wrist: bare taped-up fists, say. */
+export const paintHands = (flex: Flexander, color: string) => {
+  let body: THREE.SkinnedMesh | undefined;
+  flex.root.traverse((o) => {
+    if ((o as THREE.SkinnedMesh).isSkinnedMesh && o.name === 'FlexanderBody') body = o as THREE.SkinnedMesh;
+  });
+  if (!body || body.userData.handsPainted) return;
+  const g = body.geometry;
+  const ji = g.getAttribute('skinIndex');
+  const jw = g.getAttribute('skinWeight');
+  if (!ji || !jw) return;
+  const names = body.skeleton.bones.map((b) => b.name);
+  const isHand = names.map((n) => /^(hand|thumb|index|middle|ring|pinky)_/.test(n));
+  const tint = new THREE.Color(color);
+  const n = ji.count;
+  const old = g.getAttribute('color');
+  const col = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    let w = 0;
+    for (let k = 0; k < 4; k++) if (isHand[ji.getComponent(i, k)]) w += jw.getComponent(i, k);
+    w = Math.min(1, w * 1.15);
+    const base = old ? [old.getX(i), old.getY(i), old.getZ(i)] : [1, 1, 1];
+    col[i * 3] = base[0] * (1 + (tint.r - 1) * w);
+    col[i * 3 + 1] = base[1] * (1 + (tint.g - 1) * w);
+    col[i * 3 + 2] = base[2] * (1 + (tint.b - 1) * w);
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const mats = Array.isArray(body.material) ? body.material : [body.material];
+  const fresh = mats.map((m) => {
+    const c = m.clone() as THREE.MeshStandardMaterial;
+    c.vertexColors = true;
+    c.needsUpdate = true;
+    return c;
+  });
+  body.material = Array.isArray(body.material) ? fresh : fresh[0];
+  body.userData.handsPainted = true;
+};

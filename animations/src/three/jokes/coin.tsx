@@ -2,7 +2,7 @@ import React from 'react';
 import * as THREE from 'three';
 import { RigView } from '../blender/rig';
 import { E, noise1, seg } from '../kit/math';
-import { ArmPose, armTrack, mirror, v } from '../kit/moves';
+import { ArmPose, armTrack, v } from '../kit/moves';
 import { BodySpec, faceTimeline, makeRemap } from '../kit/rig';
 import { CastView, ClipDef, Shot } from '../kit/stage';
 import { ARM, Box, INK, Sign, bodyOf, camDef, fxHits, mat, pelvisY, reach, stance } from './kit';
@@ -37,7 +37,6 @@ const hold: ArmPose = { at: [0.14, 0.24, 0.38], axis: [1, 0, 0.2], pole: [1, -0.
 const cock: ArmPose = { at: [0.16, 0.14, 0.34], axis: [1, 0, 0.2], pole: [1, -0.6, -0.2], shape: 'fist', palm: [0, 1, 0.3] };
 const flick: ArmPose = { at: [0.18, 0.52, 0.44], axis: [0, 1, 0], pole: [1, -0.6, 0], shape: 'open', palm: [0, 1, 0] };
 const watch: ArmPose = { at: [0.2, 0.34, 0.36], axis: [0, 1, 0], pole: [1, -0.7, 0], shape: 'open', palm: [0, 0.4, 1] };
-const crossed: ArmPose = { at: [-0.06, 0.24, 0.24], axis: [1, 0, 0], pole: [1, -0.4, -0.4], shape: 'fist' };
 const kneeHand: ArmPose = { at: [0.15, -0.3, 0.52], axis: [0, 0, 1], pole: [1, 0.2, -0.4], shape: 'open', palm: [0, -1, 0] };
 const shock: ArmPose = { ...ARM.panic, at: [0.26, 0.72, 0.36] };
 
@@ -45,16 +44,16 @@ type Who = { x: number; yaw: number; main: boolean };
 const DEAN: Who = { x: DEAN_X, yaw: YAW, main: true };
 const JAKE: Who = { x: JAKE_X, yaw: -YAW, main: false };
 
-/** Each man's body: Dean flicks with his inner (left) hand, Jake has his arms crossed until the coin flies. */
+/** Each man's body: Dean flicks with his inner (left) hand, Jake has his hands on his hips until the coin flies. */
 const person = (who: Who) => {
   const dean = who.main;
   const inner = dean ? 'L' : 'R';
   const innerArm = dean
     ? armTrack([[0, hold], [FLICK - 8, cock, 6], [FLICK, flick, 2], [FLICK + 10, watch, 10], [HIT - 6, ARM.hang, 8], [EDGE - 1, kneeHand, 5], [EDGE + 2, shock, 4], [STAMP - 6, kneeHand, 6]])
-    : armTrack([[0, crossed], [FLICK + 2, watch, 8], [HIT - 6, ARM.hang, 8], [EDGE - 1, kneeHand, 5], [EDGE + 3, shock, 4], [STAMP - 6, kneeHand, 6]]);
+    : armTrack([[0, ARM.hips], [FLICK + 2, watch, 8], [HIT - 6, ARM.hang, 8], [EDGE - 1, kneeHand, 5], [EDGE + 3, shock, 4], [STAMP - 6, kneeHand, 6]]);
   const outerArm = dean
     ? armTrack([[0, ARM.hips], [EDGE - 1, kneeHand, 5], [EDGE + 2, shock, 4], [STAMP - 6, kneeHand, 6], [STAMP + 2, ARM.flexBig, 5]])
-    : armTrack([[0, mirror(crossed)], [FLICK + 2, ARM.hips, 8], [EDGE - 1, kneeHand, 5], [EDGE + 3, shock, 4], [STAMP - 6, kneeHand, 6], [STAMP + 2, ARM.flexBig, 5]]);
+    : armTrack([[0, ARM.hips], [FLICK + 2, ARM.hips, 8], [EDGE - 1, kneeHand, 5], [EDGE + 3, shock, 4], [STAMP - 6, kneeHand, 6], [STAMP + 2, ARM.flexBig, 5]]);
   const face = dean
     ? faceTimeline([[0, 'cocky'], [12, 'smile'], [FLICK - 4, 'focus'], [FLICK + 6, 'wow'], [HIT - 4, 'focus'], [EDGE + 1, 'panic'], [STAMP, 'grin']], { blinks: [8, 60, 112] })
     : faceTimeline([[0, 'focus'], [10, 'cocky'], [FLICK + 2, 'wow'], [HIT - 4, 'focus'], [EDGE + 2, 'panic'], [STAMP, 'grin']], { blinks: [18, 64, 116] });

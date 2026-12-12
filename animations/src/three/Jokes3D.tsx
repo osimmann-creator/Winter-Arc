@@ -4,7 +4,7 @@ import { crossing } from './jokes/crossing';
 import { finalcall } from './jokes/finalcall';
 import { worthit } from './jokes/worthit';
 import { mycar } from './jokes/mycar';
-import { nomap } from './jokes/nomap';
+import { NOMAP_FRAMES, nomap } from './jokes/nomap';
 import { basement } from './jokes/basement';
 import { coin } from './jokes/coin';
 import { bluehair } from './jokes/bluehair';
@@ -33,6 +33,18 @@ import { wanted } from './jokes/wanted';
 import { warHero } from './jokes/warhero';
 import { wasted } from './jokes/wasted';
 import { xmas } from './jokes/xmas';
+import { besties } from './jokes/besties';
+import { bestof40 } from './jokes/bestof40';
+import { cleared } from './jokes/cleared';
+import { diet } from './jokes/diet';
+import { fridge } from './jokes/fridge';
+import { jailbreak } from './jokes/jailbreak';
+import { lockedout } from './jokes/lockedout';
+import { pullout } from './jokes/pullout';
+import { retire } from './jokes/retire';
+import { signal } from './jokes/signal';
+import { spring } from './jokes/spring';
+import { volcano } from './jokes/volcano';
 import { makeClip } from './kit/stage';
 
 // The inside jokes in 3D with the Blender Flexander (joke-<id>-3d), one
@@ -74,6 +86,18 @@ export const JOKES_3D: Record<string, React.FC<{ debug?: string }>> = {
   'joke-phil-3d': makeClip(philClip),
   'joke-timesheet-3d': makeClip(timesheet),
   'joke-valentine-3d': makeClip(valentine),
+  'joke-besties-3d': makeClip(besties),
+  'joke-bestof40-3d': makeClip(bestof40),
+  'joke-cleared-3d': makeClip(cleared),
+  'joke-diet-3d': makeClip(diet),
+  'joke-fridge-3d': makeClip(fridge),
+  'joke-jailbreak-3d': makeClip(jailbreak),
+  'joke-lockedout-3d': makeClip(lockedout),
+  'joke-pullout-3d': makeClip(pullout),
+  'joke-retire-3d': makeClip(retire),
+  'joke-signal-3d': makeClip(signal),
+  'joke-spring-3d': makeClip(spring),
+  'joke-volcano-3d': makeClip(volcano),
 };
 /** the composition id for each clip, e.g. Wanted3D */
 export const JOKE_COMPS: [string, string][] = [
@@ -111,7 +135,22 @@ export const JOKE_COMPS: [string, string][] = [
   ['Phil3D', 'joke-phil-3d'],
   ['Timesheet3D', 'joke-timesheet-3d'],
   ['Valentine3D', 'joke-valentine-3d'],
+  ['Besties3D', 'joke-besties-3d'],
+  ['BestOf403D', 'joke-bestof40-3d'],
+  ['Cleared3D', 'joke-cleared-3d'],
+  ['Diet3D', 'joke-diet-3d'],
+  ['Fridge3D', 'joke-fridge-3d'],
+  ['Jailbreak3D', 'joke-jailbreak-3d'],
+  ['LockedOut3D', 'joke-lockedout-3d'],
+  ['PullOut3D', 'joke-pullout-3d'],
+  ['Retire3D', 'joke-retire-3d'],
+  ['Signal3D', 'joke-signal-3d'],
+  ['Spring3D', 'joke-spring-3d'],
+  ['Volcano3D', 'joke-volcano-3d'],
 ];
+
+/** clips that run longer than the usual 165 frames */
+export const JOKE_FRAMES: Record<string, number> = { 'joke-nomap-3d': NOMAP_FRAMES };
 
 /** Half-size preview of any joke: --props='{"clip":"joke-wanted-3d"}'. */
 export const JokePreview3D: React.FC<{ clip?: string; debug?: string }> = ({ clip = 'joke-wanted-3d', debug }) => {

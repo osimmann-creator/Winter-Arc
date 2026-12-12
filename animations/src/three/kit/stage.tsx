@@ -13,7 +13,7 @@ import { Flexander } from './Flexander';
 import { PlaqueOverlay, PlaqueTheme, makeOverlayCamera } from './Plaque';
 import { Post } from './Post';
 import { RibbonCardOverlay } from './RibbonCard';
-import { addShorts } from './shorts';
+import { addShorts, paintHands } from './shorts';
 import { BodySpec, Pose, frameOf, solve } from './rig';
 import { WordDef, WordsOverlay } from './Words';
 
@@ -59,6 +59,8 @@ export type ClipDef<P> = {
   cardLift?: number;
   /** cream shorts under the tunic, for poses where the skirt rides up (sitting, lying) */
   shorts?: boolean;
+  /** his hands tinted this colour (bare red fists, say) */
+  hands?: string;
   /** a stiffer skirt (0..1, the least pull back to the skinned pose for every row): for sitting and rocking poses, where loose cloth flickers between frames */
   skirtStiff?: number;
   /** hard cuts where a body jumps to a new place: the skirt starts fresh at each, so it doesn't stretch back to the old spot */
@@ -121,8 +123,14 @@ const EnvCapture: React.FC<{ hide: React.RefObject<THREE.Object3D | null>[]; ove
 
 /** Raise every row of the skirt cloth to at least k of a full pull back to its skinned pose. */
 const stiff0 = new WeakMap<object, number[]>();
-const stiffen = (flex: { skirt: { ok: boolean; stiff: number[] } }, k?: number) => {
+// every skirt is held this close to its skinned pose at least, and loses most of its swing each step,
+// so it moves with him and never wobbles on its own
+const SKIRT_MIN = 0.55;
+const SKIRT_DAMP = 0.86;
+const stiffen = (flex: { skirt: { ok: boolean; stiff: number[]; damp?: number } }, k0?: number) => {
   if (!flex.skirt.ok) return;
+  const k = Math.max(k0 ?? 0, SKIRT_MIN);
+  flex.skirt.damp = SKIRT_DAMP;
   // the main rig is shared between clips: always start from the model's own values
   const base = stiff0.get(flex.skirt) ?? flex.skirt.stiff.slice();
   stiff0.set(flex.skirt, base);
@@ -271,7 +279,7 @@ export function makeClip<P>(def: ClipDef<P>): React.FC<{ debug?: string }> {
     const [crew, setCrew] = useState<BlenderRig[]>([]);
     useEffect(() => {
       const url = staticFile('flexander/flexander.min.glb');
-      const model = def.character === 'blender' ? loadBlenderRig(url).then((r) => { if (def.shorts) addShorts(r.flex); stiffen(r.flex, def.skirtStiff); setRig(r); }, cancelRender) : Promise.resolve();
+      const model = def.character === 'blender' ? loadBlenderRig(url).then((r) => { if (def.shorts) addShorts(r.flex); if (def.hands) paintHands(r.flex, def.hands); stiffen(r.flex, def.skirtStiff); setRig(r); }, cancelRender) : Promise.resolve();
       const extra = Promise.all((def.cast ?? []).map(() => loadExtraRig(url))).then((rs) => { if (def.shorts) rs.forEach((r) => addShorts(r.flex)); rs.forEach((r) => stiffen(r.flex, def.skirtStiff)); setCrew(rs); }, cancelRender);
       const fonts = Promise.all([document.fonts.load(`98px ${SFX_FONT}`), document.fonts.load(`98px "${TITLE_FONT}"`)]).catch(() => undefined);
       Promise.all([model, extra, fonts]).then(() => setReady(true));

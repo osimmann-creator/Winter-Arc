@@ -156,7 +156,8 @@ export const torsoQuat = (torso: [number, number, number]) => new THREE.Quaterni
 export const toWorld = (pelvis: THREE.Vector3, q: THREE.Quaternion, local: THREE.Vector3) => local.clone().applyQuaternion(q).add(pelvis);
 export const shoulderLocal = (side: 1 | -1, shrug: number) => new THREE.Vector3(side * SK.shoulderX, SK.shoulderY + shrug * 0.055, SK.shoulderZ);
 export const hipLocal = (side: 1 | -1) => new THREE.Vector3(side * SK.hipX, -SK.hipDrop, 0);
-export const kneePole = (side: 1 | -1) => new THREE.Vector3(side * 0.35, -0.1, 1).normalize();
+/** where the knee points: forward and a little out, turned with the foot so a knee never twists across the body when he faces away from us */
+export const kneePole = (side: 1 | -1, yaw = 0) => new THREE.Vector3(side * 0.35, -0.1, 1).normalize().applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
 
 export const solve = (b: BodySpec): Pose => {
   const torsoQ = torsoQuat(b.torso);
@@ -167,7 +168,7 @@ export const solve = (b: BodySpec): Pose => {
     const shoulder = toWorld(b.pelvis, torsoQ, shoulderLocal(s, b.shrug));
     const arm = ik(shoulder, hs.at, SK.upper, SK.lower, hs.pole);
     const hip = toWorld(b.pelvis, torsoQ, hipLocal(s));
-    const leg = ik(hip, fs.at, SK.thigh, SK.shin, fs.pole ?? kneePole(s));
+    const leg = ik(hip, fs.at, SK.thigh, SK.shin, fs.pole ?? kneePole(s, fs.yaw ?? 0));
     return {
       side: { shoulder, elbow: arm.mid, grip: arm.end, axis: hs.axis.clone().normalize(), shape: hs.shape, palm: hs.palm, hip, knee: leg.mid, ankle: leg.end, footPitch: fs.pitch, footYaw: fs.yaw },
       thigh: leg.mid.clone().sub(hip).normalize().applyQuaternion(inv),

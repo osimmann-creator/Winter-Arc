@@ -5,24 +5,26 @@ import { E, clamp, rng, seg } from '../kit/math';
 import { ArmPose, blendArm, v } from '../kit/moves';
 import { BodySpec, EXPR, FootSpec, faceTimeline, makeRemap } from '../kit/rig';
 import { CastView, ClipDef, Shot } from '../kit/stage';
-import { ARM, Box, Sign, Sky, bodyOf, camDef, fxHits, mat, stance, swingArms, walk } from './kit';
-import { Glitter, Halo, Snowfall, bark, geo, metric, once, snowMaps, snowSoft, surface } from './look';
+import { Box, Sign, Sky, bodyOf, camDef, fxHits, mat, stance, walk } from './kit';
+import { FONTS, Glitter, Halo, Snowfall, bark, geo, metric, once, picture, snowMaps, snowSoft, surface } from './look';
 import { Spruce } from './suburb';
 import { Beanie, OnHead } from './wear';
 
 // joke-nomap-3d · No Map. A bright, cold morning on a mountain trail: a
 // trodden path through deep snow, spruces, white peaks, a trail sign with two
-// boards that both say THIS WAY, and a snowman by the path. Dylan marches past
-// the snowman with Connor a step behind (lap 1, 0-30), then past it again from
-// the same side (lap 2, 32-62), then a third time (64-90), and they stop either
-// side of it. The snowman has watched every lap and frowns at 72. They point
-// opposite ways (92); "?" "?" (96/99). Card at 120.
+// boards that both say THIS WAY, and a snowman by the path. Dylan strolls past
+// the snowman with Connor a step behind, both nose-down in a paper trail map
+// (lap 1, 0-44), then past it again from the same side (lap 2, 46-92), then a
+// third time (95-130), and they stop either side of it. The snowman has watched
+// every lap and frowns at 112. Each holds his map in one hand and points the
+// other way (138); "?" "?" (142/145). Card at 166; the clip runs 210 frames.
 
-const POINT = 92;
-const FROWN = 72;
-const Q1 = 96;
-const Q2 = 99;
-const CARD = 120;
+export const NOMAP_FRAMES = 210;
+const POINT = 138;
+const FROWN = 112;
+const Q1 = 142;
+const Q2 = 145;
+const CARD = 166;
 
 Object.assign(EXPR, {
   lost: { lid: 0.02, lidLow: 0.04, lidTilt: -0.22, browY: 0.03, browAng: -0.36, mouth: 'o', mouthScale: 0.72, blush: 0.12 },
@@ -34,17 +36,17 @@ const A: [number, number] = [-2.8, -0.35]; // where each lap comes in (out of sh
 const B: [number, number] = [2.6, 2.35]; // where it leaves (out of shot, front right)
 const DYLAN_STOP: [number, number] = [0.78, 1.12];
 const CONNOR_STOP: [number, number] = [-0.74, 0.86];
-const STEP = 5;
+const STEP = 7;
 type Lap = { t0: number; t1: number; to: [number, number] };
 const DYLAN_LAPS: Lap[] = [
-  { t0: -4, t1: 29, to: B },
-  { t0: 30, t1: 61, to: B },
-  { t0: 63, t1: 86, to: DYLAN_STOP },
+  { t0: -4, t1: 44, to: B },
+  { t0: 46, t1: 92, to: B },
+  { t0: 95, t1: 130, to: DYLAN_STOP },
 ];
 const CONNOR_LAPS: Lap[] = [
-  { t0: 2, t1: 35, to: B },
-  { t0: 36, t1: 67, to: B },
-  { t0: 69, t1: 88, to: CONNOR_STOP },
+  { t0: 2, t1: 52, to: B },
+  { t0: 54, t1: 100, to: B },
+  { t0: 103, t1: 133, to: CONNOR_STOP },
 ];
 const lapOf = (laps: Lap[], t: number) => {
   let l = laps[0];
@@ -68,23 +70,27 @@ const turnFeet = (from: { L: FootSpec; R: FootSpec }, to: { L: FootSpec; R: Foot
 };
 
 // pointing out to the side, and the other hand open, palm up: "that way?"
+const reading: ArmPose = { at: [0.24, 0.3, 0.4], axis: [1, 0, 0.2], pole: [1, -0.6, -0.2], shape: 'grip', palm: [-0.6, 0.6, 0.3] };
+const mapHand: ArmPose = { at: [0.24, 0.24, 0.4], axis: [1, 0, 0.2], pole: [1, -0.6, -0.2], shape: 'grip', palm: [-0.6, 0.6, 0.3] };
 const pointOut: ArmPose = { at: [0.74, 0.46, 0.22], axis: [0.9, 0.2, 0.2], pole: [0.2, -1, -0.4], shape: 'point' };
-const palmUp: ArmPose = { at: [0.36, 0.02, 0.34], axis: [0, 0, 1], pole: [1, -0.2, -0.6], shape: 'open', palm: [0, 1, 0.1] };
 
 const hiker = (who: 'dylan' | 'connor', t: number): BodySpec => {
   const laps = who === 'dylan' ? DYLAN_LAPS : CONNOR_LAPS;
   const stop = who === 'dylan' ? DYLAN_STOP : CONNOR_STOP;
   const last = laps[2];
   const w = stepAt(laps, t);
-  const arms = swingArms(w.phase, w.speed);
+  // the map held open in both hands, bobbing a touch with each step
+  const bob = 0.012 * Math.sin(w.phase * Math.PI * 2) * w.speed;
+  const hold = { ...reading, at: [reading.at[0], reading.at[1] + bob, reading.at[2]] as [number, number, number] };
   const face = who === 'dylan'
-    ? faceTimeline([[0, 'cocky'], [36, 'focus'], [66, 'unsure'], [POINT, 'lost']], { blinks: [20, 52, 84, 104] })(t)
-    : faceTimeline([[0, 'happy'], [40, 'focus'], [70, 'unsure'], [POINT, 'lost']], { blinks: [14, 47, 90, 110] })(t);
-  // marching: a little forward lean, a glance at the snowman as they pass it
+    ? faceTimeline([[0, 'cocky'], [54, 'focus'], [100, 'unsure'], [POINT, 'lost']], { blinks: [24, 70, 118, 152] })(t)
+    : faceTimeline([[0, 'happy'], [60, 'focus'], [106, 'unsure'], [POINT, 'lost']], { blinks: [18, 64, 128, 158] })(t);
+  // strolling: eyes on the map, a glance up at the snowman as they pass it
   if (t < last.t1) {
     const pass = Math.max(0, 1 - Math.abs(w.ground.x + 0.1) / 1.2);
-    const glance = (who === 'dylan' ? -0.5 : -0.35) * pass * (t > 30 ? 1 : 0.6);
-    return bodyOf({ pelvis: w.pelvis, torso: [0.1 * w.speed, w.yaw, 0], armL: arms.L, armR: arms.R, feet: w.feet, head: [0.05, glance, 0], face });
+    const up = pass * (t > 45 ? 1 : 0.6);
+    const glance = (who === 'dylan' ? -0.5 : -0.35) * up;
+    return bodyOf({ pelvis: w.pelvis, torso: [0.06 * w.speed, w.yaw, 0], armL: hold, armR: hold, feet: w.feet, head: [0.3 * (1 - up), glance, 0], face });
   }
   // stopped: turn to face us, look at each other, then point opposite ways
   const yaw0 = w.yaw;
@@ -95,9 +101,10 @@ const hiker = (who: 'dylan' | 'connor', t: number): BodySpec => {
   const feet = turnFeet(w.feet, square, seg(t, last.t1, last.t1 + 6));
   const pt = E.out(seg(t, POINT - 3, POINT + 2));
   const side = who === 'dylan' ? 1 : -1; // Dylan points to his left (our right), Connor to his right (our left)
-  const settle = blendArm(ARM.hang, palmUp, E.sine(seg(t, last.t1 + 2, last.t1 + 8)) * 0.6);
+  // the map hand keeps it; the other lets go and points
+  const settle = reading;
   const out = blendArm(settle, pointOut, pt);
-  const open = blendArm(settle, palmUp, pt);
+  const open = blendArm(settle, mapHand, pt);
   const armL = side > 0 ? out : open;
   const armR = side > 0 ? open : out;
   // heads: at each other first (88), then the way they point (92), a shrug bob
@@ -351,12 +358,139 @@ const Set: React.FC<{ f: number }> = ({ f }) => {
   );
 };
 
+// ---------------------------------------------------------------- the paper maps
+const mapTex = () =>
+  picture('nomap-map', 768, 512, (c, w, h, r) => {
+    c.fillStyle = '#F3E9CF';
+    c.fillRect(0, 0, w, h);
+    // woods, a lake, contour lines
+    c.fillStyle = '#B9D79A';
+    for (let i = 0; i < 9; i++) {
+      c.beginPath();
+      c.ellipse(r() * w, r() * h, 50 + r() * 90, 30 + r() * 60, r() * 3, 0, Math.PI * 2);
+      c.fill();
+    }
+    c.fillStyle = '#9FCBE8';
+    c.beginPath();
+    c.ellipse(w * 0.78, h * 0.28, 80, 46, 0.4, 0, Math.PI * 2);
+    c.fill();
+    c.strokeStyle = 'rgba(150,110,60,0.35)';
+    c.lineWidth = 2;
+    for (let i = 1; i < 6; i++) {
+      c.beginPath();
+      c.ellipse(w * 0.3, h * 0.62, 30 * i, 20 * i, 0.2, 0, Math.PI * 2);
+      c.stroke();
+    }
+    // the trail: a red dashed loop that comes back to where it started
+    c.strokeStyle = '#D7263D';
+    c.lineWidth = 9;
+    c.setLineDash([22, 14]);
+    c.beginPath();
+    c.ellipse(w * 0.5, h * 0.52, w * 0.3, h * 0.3, 0, 0, Math.PI * 2);
+    c.stroke();
+    c.setLineDash([]);
+    c.fillStyle = '#D7263D';
+    c.font = `64px ${FONTS.title}`;
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillText('?', w * 0.5, h * 0.52);
+    c.fillText('X', w * 0.2, h * 0.52);
+    // fold lines
+    c.strokeStyle = 'rgba(120,90,50,0.35)';
+    c.lineWidth = 3;
+    for (const x of [w / 3, (2 * w) / 3]) {
+      c.beginPath();
+      c.moveTo(x, 0);
+      c.lineTo(x, h);
+      c.stroke();
+    }
+    c.beginPath();
+    c.moveTo(0, h / 2);
+    c.lineTo(w, h / 2);
+    c.stroke();
+  });
+const coverTex = () =>
+  picture('nomap-cover', 768, 512, (c, w, h) => {
+    c.fillStyle = '#E9DDBE';
+    c.fillRect(0, 0, w, h);
+    // seen from the back, so drawn mirrored
+    c.translate(w, 0);
+    c.scale(-1, 1);
+    c.fillStyle = '#1FA3A0';
+    c.fillRect(w / 3 + 14, 30, w / 3 - 28, h - 60);
+    c.fillStyle = '#FFFFFF';
+    c.font = `58px ${FONTS.title}`;
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillText('TRAIL', w / 2, h * 0.4);
+    c.fillText('MAP', w / 2, h * 0.56);
+    c.fillStyle = 'rgba(80,60,30,0.5)';
+    c.font = `26px ${FONTS.title}`;
+    c.fillText('MT. WINTER', w / 2, h * 0.72);
+    c.strokeStyle = 'rgba(120,90,50,0.35)';
+    c.lineWidth = 3;
+    for (const x of [w / 3, (2 * w) / 3]) {
+      c.beginPath();
+      c.moveTo(x, 0);
+      c.lineTo(x, h);
+      c.stroke();
+    }
+  });
+const MAP_W = 0.46;
+const MAP_H = 0.31;
+/** a map folded in three, the panels angled like an accordion */
+const mapGeo = () =>
+  geo('nomapPaper', () => {
+    const g = new THREE.PlaneGeometry(MAP_W, MAP_H, 3, 2);
+    const p = g.getAttribute('position');
+    for (let i = 0; i < p.count; i++) {
+      const col = Math.round((p.getX(i) / MAP_W + 0.5) * 3);
+      p.setZ(i, col === 1 ? 0.02 : col === 2 ? -0.004 : 0);
+    }
+    g.computeVertexNormals();
+    return g;
+  });
+const UPV = new THREE.Vector3(0, 1, 0);
+/** where the map sits: between both hands while he reads, then in one hand, half-folded, once he points */
+const PaperMap: React.FC<{ who: 'dylan' | 'connor'; f: number; rig?: RigView }> = ({ who, f, rig }) => {
+  const sL = rig?.sockets.L;
+  const sR = rig?.sockets.R;
+  if (!sL || !sR) return null;
+  const front = once('nomapMapMat', () => new THREE.MeshStandardMaterial({ map: mapTex(), roughness: 0.9, side: THREE.FrontSide }));
+  const back = once('nomapCoverMat', () => new THREE.MeshStandardMaterial({ map: coverTex(), roughness: 0.9, side: THREE.BackSide }));
+  const yaw = hiker(who, f).torso[1];
+  const fwd = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
+  const xAxis = new THREE.Vector3().crossVectors(UPV, fwd).normalize();
+  const one = E.out(seg(f, POINT - 3, POINT + 2));
+  // Dylan points with his left hand and keeps the map in his right; Connor the other way round
+  const keep = who === 'dylan' ? sR : sL;
+  const both = sL.pos.clone().add(sR.pos).multiplyScalar(0.5);
+  const centre = both.lerp(keep.pos.clone().add(xAxis.clone().multiplyScalar(who === 'dylan' ? 0.07 : -0.07)), one).add(v(0, 0.03 + 0.02 * one, 0));
+  // tilted back toward his face as he reads; more upright in one hand
+  const a = 0.75 - 0.35 * one;
+  const n = fwd.clone().multiplyScalar(-Math.cos(a)).add(UPV.clone().multiplyScalar(Math.sin(a))).normalize();
+  const y = new THREE.Vector3().crossVectors(xAxis, n).normalize();
+  const m = new THREE.Matrix4().makeBasis(xAxis.clone().negate(), y, n);
+  const q = new THREE.Quaternion().setFromRotationMatrix(m);
+  const gap = Math.min(1.25, Math.max(0.8, (sL.pos.distanceTo(sR.pos) + 0.06) / MAP_W));
+  const sc: [number, number, number] = [gap * (1 - one) + 0.58 * one, 1, 1];
+  const g = mapGeo();
+  return (
+    <group position={centre} quaternion={q} scale={sc}>
+      <mesh geometry={g} material={front} castShadow receiveShadow />
+      <mesh geometry={g} material={back} castShadow />
+    </group>
+  );
+};
+
 // ---------------------------------------------------------------- props: beanies, the question marks
 type Props = { f: number };
 const NoMapProps: React.FC<{ shot: Shot; props: Props; rig?: RigView; cast?: CastView[] }> = ({ shot, props: { f }, rig, cast }) => {
   const heads = [rig?.head, cast?.[0]?.rig?.head];
   return (
     <>
+      <PaperMap who="dylan" f={f} rig={rig} />
+      <PaperMap who="connor" f={f} rig={cast?.[0]?.rig} />
       <OnHead head={heads[0]} at={[0, 0.062, -0.02]} rot={[-0.32, 0, 0]}>
         <group scale={1.12}>
           <Beanie c="#1FA3A0" dark="#136E6C" />
@@ -394,13 +528,13 @@ export const nomap: ClipDef<Props> = {
   cast: [({ t }) => hiker('connor', t)],
   camera: camDef(
     {
-      az: [[0, 9], [60, 7], [90, 4], [165, 2]],
-      y: [[0, 1.75], [90, 1.65], [165, 1.6]],
-      dist: [[0, 7.4], [62, 7.2], [90, 6.7], [165, 6.4]],
-      ty: [[0, 1.25], [165, 1.25]],
-      tx: [[0, 0.05], [165, 0.05]],
-      tz: [[0, 0.9], [90, 0.95], [165, 0.95]],
-      fov: [[0, 46], [165, 46]],
+      az: [[0, 9], [92, 7], [135, 4], [210, 2]],
+      y: [[0, 1.75], [135, 1.65], [210, 1.6]],
+      dist: [[0, 7.4], [94, 7.2], [135, 6.7], [210, 6.4]],
+      ty: [[0, 1.25], [210, 1.25]],
+      tx: [[0, 0.05], [210, 0.05]],
+      tz: [[0, 0.9], [135, 0.95], [210, 0.95]],
+      fov: [[0, 46], [210, 46]],
     },
     [[FROWN, 0.25], [POINT, 0.35]],
     [],
@@ -408,9 +542,9 @@ export const nomap: ClipDef<Props> = {
   state: ({ t }: Shot) => ({ body: hiker('dylan', t), props: { f: t } }),
   Props: NoMapProps,
   words: [
-    { f: 8, text: 'LAP 1', x: 540, y: 430, size: 130, rot: -4, color: '#FFFFFF', dur: 24 },
-    { f: 40, text: 'LAP 2', x: 540, y: 430, size: 140, rot: 3, color: '#FFE45C', dur: 24 },
-    { f: 72, text: 'LAP 3', x: 540, y: 430, size: 160, rot: -5, color: '#FF8A5C', dur: 30 },
+    { f: 10, text: 'LAP 1', x: 540, y: 430, size: 130, rot: -4, color: '#FFFFFF', dur: 30 },
+    { f: 58, text: 'LAP 2', x: 540, y: 430, size: 140, rot: 3, color: '#FFE45C', dur: 30 },
+    { f: 106, text: 'LAP 3', x: 540, y: 430, size: 160, rot: -5, color: '#FF8A5C', dur: 34 },
   ],
   shorts: true,
   skirtStiff: 0.75,

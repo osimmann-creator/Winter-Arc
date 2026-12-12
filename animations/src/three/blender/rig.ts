@@ -209,7 +209,7 @@ export class BlenderRig {
         pelvisAt.z + (k.ankle.z - p.pelvis.z),
       );
       if (foot.goal) ankle = ankle.lerp(foot.goal, foot.goalW ?? 1);
-      const pole = (foot.pole ?? kneePole(side)).clone();
+      const pole = (foot.pole ?? kneePole(side, foot.yaw ?? 0)).clone();
       const { mid: knee, end } = twoBone(hip, ankle, this.len.thigh, this.len.calf, pole);
       const t1 = knee.clone().sub(hip).normalize();
       const t2 = end.clone().sub(knee).normalize();

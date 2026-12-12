@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { RigView } from '../blender/rig';
 import { E, clamp, rng, seg } from '../kit/math';
 import { ArmPose, armTrack, v } from '../kit/moves';
-import { BodySpec, FootSpec, faceTimeline, makeRemap } from '../kit/rig';
+import { BodySpec, FootSpec, faceTimeline, kneePole, makeRemap } from '../kit/rig';
 import { ClipDef, Shot } from '../kit/stage';
 import { ARM, Box, Cyl, Sign, bodyOf, camDef, footAt, fxHits, pelvisY, placer, reach, sitAt } from './kit';
 import { Cone, Halo, brick, geo, metric, once, picture, planks, plain, slabs, surface, FONTS } from './look';
@@ -74,8 +74,9 @@ const jake = (t: number): BodySpec => {
   // feet: the back (chained) foot stays near the radiator, the front one steps out with the lunge
   const fL: FootSpec = footAt(P(0.17, 0.077, 0.02 + 1.12 * Lc + 0.04 * Math.min(0, L)), yaw + 0.12);
   const fR: FootSpec = footAt(P(-0.17, 0.077, -0.04 - 0.08 * Lc), yaw - 0.3 * Lc - 0.12, 0.5 * Lc);
-  const mix = (a: FootSpec, b: FootSpec): FootSpec => ({ ...b, at: a.at.clone().lerp(b.at, k), yaw: a.yaw + (b.yaw - a.yaw) * k, goal: (a.goal ?? a.at).clone().lerp(b.goal ?? b.at, k), goalW: 1, pitch: (a.pitch ?? 0) * (1 - k) });
-  const feet = k > 0 ? { L: mix(fL, sit.feet.L), R: mix(fR, sit.feet.R) } : { L: fL, R: fR };
+  // knees swing smoothly from forward (standing) to up (sitting on the floor)
+  const mix = (a: FootSpec, b: FootSpec, s: 1 | -1): FootSpec => ({ ...b, at: a.at.clone().lerp(b.at, k), yaw: a.yaw + (b.yaw - a.yaw) * k, goal: (a.goal ?? a.at).clone().lerp(b.goal ?? b.at, k), goalW: 1, pitch: (a.pitch ?? 0) * (1 - k), pole: kneePole(s, a.yaw).lerp(b.pole ?? kneePole(s, b.yaw), k).normalize() });
+  const feet = k > 0 ? { L: mix(fL, sit.feet.L, 1), R: mix(fR, sit.feet.R, -1) } : { L: fL, R: fR };
   const fc = face(t);
   fc.gaze = t > PLEAD - 3 ? [0, 0] : t > BUZZ - 1 ? [0.2, -0.25] : Lc > 0.3 ? [0.15, -0.35] : [0, -0.05];
   const b = bodyOf({

@@ -301,6 +301,7 @@ export class SkirtCloth {
       this.Lh[k * J + j] = dist(k * J + j, ((k + 1) % K) * J + j);
     }
     Object.assign(this, { K, J, N, n, margin, floor, loc, nloc, k0, j0, fk, fj, nodeLoc });
+    this.damp = 0.94;
     this.stiff = Array.from({ length: J }, (_, j) => (j === 0 ? 1 : 0.36 - 0.29 * (j - 1) / (J - 2)));
     this.pos = new Float32Array(N * 3); this.prev = new Float32Array(N * 3); this.tgt = new Float32Array(N * 3);
     this.F = new THREE.Matrix4(); this.FN = new THREE.Matrix3();
@@ -417,7 +418,7 @@ export class SkirtCloth {
           for (let c = 0; c < 3; c++) {
             if (j === 0) { pos[i + c] = prev[i + c] = tgt[i + c]; continue; }
             const x = pos[i + c];
-            const nx = x + (x - prev[i + c]) * 0.94 + (c === 1 ? g2 : 0);
+            const nx = x + (x - prev[i + c]) * this.damp + (c === 1 ? g2 : 0);
             prev[i + c] = x;
             pos[i + c] = nx + (tgt[i + c] - nx) * stiff[j];
           }

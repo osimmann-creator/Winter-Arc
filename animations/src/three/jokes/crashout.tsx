@@ -36,15 +36,14 @@ const RED = '#E2384D';
 // ---------------------------------------------------------------- Connor
 const rest: ArmPose = { at: [0.2, -0.22, 0.36], axis: [0, 0, 1], pole: [1, 0.4, -0.4], shape: 'open', palm: [0, -1, 0] };
 const scroll: ArmPose = { ...ARM.phone, at: [0.08, 0.3, 0.38] };
-const showIt: ArmPose = { at: [0.06, 0.52, 0.56], axis: [0, 1, 0], pole: [1, -0.6, -0.1], shape: 'grip', palm: [0, 0, 1] };
+const showIt: ArmPose = { at: [0.2, 0.34, 0.54], axis: [0, 1, 0], pole: [1, -0.6, -0.2], shape: 'grip', palm: [0, 0, 1] };
 const fist: ArmPose = { at: [0.3, -0.12, 0.18], axis: [0, -1, 0], pole: [1, 0.3, -0.6], shape: 'fist', palm: [-1, 0, 0] };
 const rageUp: ArmPose = { ...ARM.up, at: [0.6, 1.1, 0.1] };
 const windUp: ArmPose = { at: [0.44, 0.62, -0.3], axis: [0, 1, 0], pole: [1, -0.4, -0.6], shape: 'grip', palm: [0, 0, 1] };
-const release: ArmPose = { at: [0.12, 0.5, 0.66], axis: [0, 0, 1], pole: [1, -0.5, 0], shape: 'open', palm: [0, -0.3, 1] };
-const sprawl: ArmPose = { at: [0.66, 0.18, -0.24], axis: [1, 0, 0], pole: [0.4, -1, 0], shape: 'open', palm: [0, -1, 0] };
+const release: ArmPose = { at: [0.3, 0.28, 0.62], axis: [0, 0, 1], pole: [1, -0.5, 0], shape: 'open', palm: [0, -0.4, 1] };
 
-const armR = armTrack([[0, scroll], [CAP - 4, showIt, 4], [CAP + 6, scroll, 5], [UP, scroll, 4], [RAGE, fist, 4], [BOOM - 1, rageUp, 2], [THROW - 5, windUp, 4], [THROW, release, 2], [SMASH + 4, ARM.point, 6], [AARGH - 4, ARM.hang, 4], [FLOP, sprawl, 6]]);
-const armL = armTrack([[0, rest], [UP, ARM.hang, 4], [RAGE, fist, 4], [BOOM - 1, rageUp, 2], [THROW - 5, fist, 4], [SMASH + 4, ARM.hips, 6], [AARGH - 4, ARM.panic, 3], [FLOP, sprawl, 6]]);
+const armR = armTrack([[0, scroll], [CAP - 4, showIt, 4], [CAP + 6, scroll, 5], [UP, scroll, 4], [RAGE, fist, 4], [BOOM - 1, rageUp, 2], [THROW - 5, windUp, 4], [THROW, release, 2], [SMASH + 4, ARM.point, 6], [AARGH - 4, ARM.hang, 4], [FLOP, ARM.hang, 6]]);
+const armL = armTrack([[0, rest], [UP, ARM.hang, 4], [RAGE, fist, 4], [BOOM - 1, rageUp, 2], [THROW - 5, fist, 4], [SMASH + 4, ARM.hips, 6], [AARGH - 4, ARM.panic, 3], [FLOP, ARM.hang, 6]]);
 const face = faceTimeline(
   [[0, 'breath'], [PING, 'focus'], [CAP - 3, 'cocky'], [CAP + 8, 'focus'], [UP, 'grit'], [RAGE, 'strain'], [BOOM - 1, 'panic'], [BOOM + 6, 'grit'], [SMASH, 'wow'], [SMASH + 6, 'grit'], [AARGH - 2, 'panic'], [FLOP + 2, 'wince'], [CARD - 6, 'breath']],
   { blinks: [12, 30, 90, 134, 150] },
@@ -66,7 +65,7 @@ const mixFoot = (a: FootSpec, b: FootSpec, k: number): FootSpec => ({
 });
 
 const body = (t: number): BodySpec => {
-  const sit = sitAt(0, SEAT_Z, 0, 0.46, 0, 0.56, 0.15);
+  const sit = sitAt(0, SEAT_Z, 0, 0.46, 0, 0.5, 0.12);
   const k = standK(t);
   const stand = stance(0, STAND_Z, 0, 0.19);
   const r = rageK(t);
@@ -105,6 +104,15 @@ const body = (t: number): BodySpec => {
   // AAARGH: the heel of his hand to his forehead
   const slap = E.inOut(seg(t, AARGH - 3, AARGH)) * (1 - E.inOut(seg(t, AARGH + 6, AARGH + 10)));
   if (slap > 0) reach(b, 'R', v(-0.03, 1.79, STAND_Z + 0.16), slap, 'open');
+  // sitting: his free hand rests on his thigh instead of hanging between his knees
+  const thigh = 1 - E.inOut(seg(t, UP - 3, UP + 1));
+  if (thigh > 0) reach(b, 'L', v(0.2, 0.66, SEAT_Z + 0.2), thigh, 'open');
+  // the flop: both hands drop onto the cushions beside him
+  const flopK = E.inOut(seg(t, FLOP - 1, FLOP + 6));
+  if (flopK > 0) {
+    reach(b, 'L', v(0.46, 0.52, SEAT_Z + 0.04), flopK, 'open');
+    reach(b, 'R', v(-0.46, 0.52, SEAT_Z + 0.04), flopK, 'open');
+  }
   return b;
 };
 

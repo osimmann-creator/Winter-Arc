@@ -129,12 +129,104 @@ const connor = person('connor');
 const dylan = person('dylan');
 
 // ---------------------------------------------------------------- the bag
-const kraftTex = (key: string, mark: boolean) =>
-  picture(key, 1024, 576, (c, w, h, r) => {
+// A soft paper sack, not a box: rounded corners, a belly, folds pressed in at
+// the sides, crinkles all over and a rolled, wavy rim.
+const SE = 3.2; // how square the cross-section is (2 = an ellipse)
+const sePt = (a: number, b: number, th: number): [number, number] => {
+  const c = Math.cos(th);
+  const s = Math.sin(th);
+  return [a * Math.sign(c) * Math.abs(c) ** (2 / SE), b * Math.sign(s) * Math.abs(s) ** (2 / SE)];
+};
+const belly = (y: number) => 1 + 0.07 * Math.sin(Math.PI * Math.min(1, Math.max(0, y / BH)) * 0.9);
+const rimY = (th: number) => BH + 0.035 * Math.sin(th * 5 + 1) + 0.02 * Math.sin(th * 9 + 2.3);
+/** inward folds at the two sides (the gussets) and a few softer dents */
+const crinkle = (th: number, y: number) => {
+  const yk = Math.min(1, y / 0.12) * Math.min(1, Math.max(0, (rimY(th) - y) / 0.1) + 0.3);
+  const n = 0.5 * Math.sin(th * 7.3 + y * 4.1) + 0.3 * Math.sin(th * 15.7 - y * 9.3 + 1.7) + 0.2 * Math.sin(th * 29.1 + y * 17.9 + 0.4);
+  let gus = 0;
+  for (const c of [0, Math.PI, 2 * Math.PI]) gus += Math.exp(-(((th - c) / 0.16) ** 2));
+  return yk * (0.016 * n - 0.05 * gus * Math.min(1, y / 0.4));
+};
+const bagWall = (inset: number) => {
+  const N = 160;
+  const NY = 36;
+  const pos: number[] = [];
+  const uv: number[] = [];
+  const idx: number[] = [];
+  for (let j = 0; j <= NY; j++) {
+    const v0 = j / NY;
+    for (let i = 0; i <= N; i++) {
+      const th = (i / N) * Math.PI * 2;
+      const y = v0 * rimY(th);
+      const k = belly(y);
+      const [x, z] = sePt((BW / 2) * k - inset, (BD / 2) * k - inset, th);
+      const d = crinkle(th, y);
+      const nx = Math.cos(th);
+      const nz = Math.sin(th);
+      pos.push(x + nx * d, y, z + nz * d);
+      uv.push(1 - i / N, v0);
+    }
+  }
+  for (let j = 0; j < NY; j++)
+    for (let i = 0; i < N; i++) {
+      const a = j * (N + 1) + i;
+      const b = a + N + 1;
+      idx.push(a, b, a + 1, a + 1, b, b + 1);
+    }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+};
+/** the rolled rim: a tube round the top edge */
+const bagRim = () => {
+  const pts: THREE.Vector3[] = [];
+  for (let i = 0; i < 120; i++) {
+    const th = (i / 120) * Math.PI * 2;
+    const y = rimY(th);
+    const [x, z] = sePt((BW / 2) * belly(y) + 0.012, (BD / 2) * belly(y) + 0.012, th);
+    const d = crinkle(th, y - 0.04);
+    pts.push(new THREE.Vector3(x + Math.cos(th) * d, y - 0.02, z + Math.sin(th) * d));
+  }
+  return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 240, 0.03, 8, true);
+};
+const bagFloor = () => {
+  const sh = new THREE.Shape();
+  for (let i = 0; i <= 64; i++) {
+    const [x, z] = sePt(BW / 2 - 0.02, BD / 2 - 0.02, (i / 64) * Math.PI * 2);
+    if (i === 0) sh.moveTo(x, -z);
+    else sh.lineTo(x, -z);
+  }
+  return new THREE.ShapeGeometry(sh);
+};
+/** a band hugging the bag at height y */
+export const bagBand = (y: number, h: number, out: number) => {
+  const N = 96;
+  const pos: number[] = [];
+  const idx: number[] = [];
+  for (let i = 0; i <= N; i++) {
+    const th = (i / N) * Math.PI * 2;
+    const k = belly(y);
+    const [x, z] = sePt((BW / 2) * k + out, (BD / 2) * k + out, th);
+    const d = Math.max(0, crinkle(th, y));
+    pos.push(x + Math.cos(th) * d, -h / 2, z + Math.sin(th) * d, x + Math.cos(th) * d, h / 2, z + Math.sin(th) * d);
+  }
+  for (let i = 0; i < N; i++) idx.push(2 * i, 2 * i + 1, 2 * i + 2, 2 * i + 1, 2 * i + 3, 2 * i + 2);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+};
+
+const kraftTex = () =>
+  picture('bag-kraft-soft', 2560, 560, (c, w, h, r) => {
     c.fillStyle = KRAFT;
     c.fillRect(0, 0, w, h);
     // paper fibres and crumple
-    for (let i = 0; i < 900; i++) {
+    for (let i = 0; i < 2600; i++) {
       c.strokeStyle = r() < 0.5 ? 'rgba(150,95,40,0.10)' : 'rgba(255,225,170,0.10)';
       c.lineWidth = 1 + r() * 2;
       const x = r() * w;
@@ -144,73 +236,53 @@ const kraftTex = (key: string, mark: boolean) =>
       c.lineTo(x + (r() - 0.5) * 60, y + (r() - 0.5) * 14);
       c.stroke();
     }
-    for (let i = 0; i < 14; i++) {
+    for (let i = 0; i < 40; i++) {
       const x = r() * w;
       const g = c.createLinearGradient(x - 30, 0, x + 30, 0);
       g.addColorStop(0, 'rgba(120,70,25,0)');
-      g.addColorStop(0.5, 'rgba(120,70,25,0.16)');
-      g.addColorStop(1, 'rgba(255,230,180,0.1)');
+      g.addColorStop(0.5, 'rgba(120,70,25,0.14)');
+      g.addColorStop(1, 'rgba(255,230,180,0.08)');
       c.fillStyle = g;
       c.fillRect(x - 30, 0, 60, h);
     }
-    // the fold near the bottom
-    c.fillStyle = 'rgba(120,70,25,0.25)';
-    c.fillRect(0, h - 70, w, 6);
-    if (mark) {
+    // the $ mark, front (u 0.75) and back (u 0.25)
+    for (const u of [0.25, 0.75]) {
+      const cx = u * w;
+      const cy = h * 0.5;
       c.fillStyle = KRAFT_D;
       c.beginPath();
-      c.arc(w / 2, h * 0.5, 190, 0, Math.PI * 2);
+      c.arc(cx, cy, 180, 0, Math.PI * 2);
       c.fill();
       c.strokeStyle = '#7A4F22';
       c.lineWidth = 14;
       c.stroke();
-      c.font = `300px ${FONTS.title}`;
+      c.font = `290px ${FONTS.title}`;
       c.textAlign = 'center';
       c.textBaseline = 'middle';
       c.fillStyle = '#5E3A16';
-      c.fillText('$', w / 2 + 8, h * 0.5 + 30);
+      c.fillText('$', cx + 8, cy + 30);
       c.fillStyle = '#FFE2B8';
-      c.fillText('$', w / 2, h * 0.5 + 22);
+      c.fillText('$', cx, cy + 22);
     }
   });
 
 const Bag: React.FC<{ f: number }> = ({ f }) => {
-  const front = once('bag-front', () => new THREE.MeshStandardMaterial({ map: kraftTex('bag-front-tex', true), roughness: 0.92 }));
-  const side = once('bag-side', () => new THREE.MeshStandardMaterial({ map: kraftTex('bag-side-tex', false), roughness: 0.92 }));
-  const inside = plain('#7A522A', { roughness: 1, side: THREE.DoubleSide });
-  const cuff = plain('#E8B27A', { roughness: 0.9 });
+  const outer = once('bag-outer', () => new THREE.MeshStandardMaterial({ map: kraftTex(), roughness: 0.92, side: THREE.FrontSide }));
+  const inside = plain('#7A522A', { roughness: 1, side: THREE.BackSide });
+  const rim = plain('#E3AB72', { roughness: 0.9 });
   const [sy, sxz] = squash(f);
   const k = tight(f);
-  const T = 0.035;
+  const wall = geo('bagWallSoft', () => bagWall(0));
   return (
     <group position={[0, bagY(f), 0]} scale={[sxz * (1 - 0.03 * k), sy, sxz * (1 - 0.03 * k)]}>
-      {/* walls: front and back printed, the gusseted sides plain */}
-      <mesh position={[0, BH / 2, BD / 2]} material={front} castShadow receiveShadow geometry={geo('bagFB', () => new THREE.BoxGeometry(BW, BH, T))} />
-      <mesh position={[0, BH / 2, -BD / 2]} rotation={[0, Math.PI, 0]} material={front} castShadow receiveShadow geometry={geo('bagFB', () => new THREE.BoxGeometry(BW, BH, T))} />
-      {[-1, 1].map((s) => (
-        <group key={s}>
-          <mesh position={[(s * BW) / 2, BH / 2, 0]} material={side} castShadow receiveShadow geometry={geo('bagLR', () => new THREE.BoxGeometry(T, BH, BD))} />
-          {/* the gusset crease */}
-          <mesh position={[s * (BW / 2 + 0.003), BH * 0.55, 0]} material={plain(KRAFT_D, { roughness: 1 })} geometry={geo('bagCrease', () => new THREE.BoxGeometry(0.012, BH * 0.86, 0.02))} />
-        </group>
-      ))}
-      {/* the inside, darker; a floor so nothing shows through */}
-      <mesh position={[0, BH / 2, BD / 2 - T]} material={inside} geometry={geo('bagIn', () => new THREE.PlaneGeometry(BW - 0.08, BH))} />
-      <mesh position={[0, 0.05, 0]} rotation={[-Math.PI / 2, 0, 0]} material={inside} geometry={geo('bagFloor', () => new THREE.PlaneGeometry(BW, BD))} />
-      {/* the folded-over cuff at the top */}
-      {[
-        [0, BD / 2 + 0.012, BW + 0.04, 0.02],
-        [0, -BD / 2 - 0.012, BW + 0.04, 0.02],
-      ].map(([x, z, w, d], i) => (
-        <mesh key={i} position={[x, BH - 0.07, z]} material={cuff} castShadow geometry={geo(`bagCuff${w}`, () => new THREE.BoxGeometry(w, 0.14, d))} />
-      ))}
-      {[-1, 1].map((s) => (
-        <mesh key={s} position={[(s * (BW / 2 + 0.012)), BH - 0.07, 0]} material={cuff} castShadow geometry={geo('bagCuffS', () => new THREE.BoxGeometry(0.02, 0.14, BD + 0.04))} />
-      ))}
+      <mesh material={outer} castShadow receiveShadow geometry={wall} />
+      <mesh material={inside} receiveShadow geometry={wall} />
+      <mesh position={[0, 0.05, 0]} rotation={[-Math.PI / 2, 0, 0]} material={plain('#6A4522', { roughness: 1 })} geometry={geo('bagFloorSoft', bagFloor)} />
+      <mesh material={rim} castShadow geometry={geo('bagRimSoft', bagRim)} />
       {/* twisted paper handles */}
-      <mesh position={[0, BH - 0.02, -(BD / 2 - 0.05)]} castShadow material={plain('#C98E52', { roughness: 0.85 })} geometry={geo('bagHandle', () => new THREE.TorusGeometry(0.3, 0.028, 8, 30, Math.PI))} />
+      <mesh position={[0, BH - 0.01, -(BD / 2 - 0.02)]} castShadow material={plain('#C98E52', { roughness: 0.85 })} geometry={geo('bagHandle', () => new THREE.TorusGeometry(0.3, 0.028, 8, 30, Math.PI))} />
       {/* the front handle, flopped over the front */}
-      <mesh position={[0, BH - 0.05, BD / 2 + 0.035]} rotation={[Math.PI * 0.92, 0, 0]} castShadow material={plain('#C98E52', { roughness: 0.85 })} geometry={geo('bagHandle', () => new THREE.TorusGeometry(0.3, 0.028, 8, 30, Math.PI))} />
+      <mesh position={[0, BH - 0.04, BD / 2 + 0.07]} rotation={[Math.PI * 0.92, 0, 0]} castShadow material={plain('#C98E52', { roughness: 0.85 })} geometry={geo('bagHandle', () => new THREE.TorusGeometry(0.3, 0.028, 8, 30, Math.PI))} />
     </group>
   );
 };
@@ -228,8 +300,8 @@ const Ribbon: React.FC<{ f: number }> = ({ f }) => {
     <group>
       <mesh position={[0, y, 0.02]} scale={[0.98 * r, 1, 0.43 * r]} rotation={[0, (1 - u) * 2.5, 0]} castShadow material={satin()} geometry={geo('band', () => new THREE.CylinderGeometry(1, 1, 0.15, 72, 1, true))} />
       {/* the same ribbon round the bag, under the cuff */}
-      <group position={[0, BH * 0.62 + 2 * (1 - u), 0]} scale={[(BW / 2 + 0.03) * r, 1, (BD / 2 + 0.03) * r]}>
-        <mesh rotation={[0, Math.PI / 4, 0]} castShadow material={satin()} geometry={geo('bagBand', () => new THREE.CylinderGeometry(Math.SQRT2, Math.SQRT2, 0.13, 4, 1, true))} />
+      <group position={[0, BH * 0.62 + 2 * (1 - u), 0]} scale={[r, 1, r]}>
+        <mesh castShadow material={satin()} geometry={geo('bagBandSoft', () => bagBand(BH * 0.62, 0.13, 0.025))} />
       </group>
       {bow > 0.01 && (
         <group position={[0, BAND_Y - 0.02, 0.43 * r + 0.03]} scale={0.72 * bow}>

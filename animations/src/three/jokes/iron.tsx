@@ -91,7 +91,7 @@ const shirtTex = () =>
     c.textAlign = 'center';
     c.textBaseline = 'middle';
     c.fillStyle = '#FFD064';
-    c.fillText('WA', w / 2, h * 0.47);
+    c.fillText('LV', w / 2, h * 0.47);
   });
 const Shirt: React.FC<{ wrinkles: number; one: number }> = ({ wrinkles, one }) => {
   const cloth = once('iron-shirtMat', () => new THREE.MeshStandardMaterial({ map: shirtTex(), roughness: 0.85 }));

@@ -33,11 +33,11 @@ const PINK = '#EE5982';
 const CHAIR = { x: 0.35, z: -0.2 };
 const DOOR_Z = -0.4; // the door's middle, in the left wall
 const WALL_X = -2.0;
-const MOM_AT = { x: -0.95, z: 0.05 };
+const MOM_AT = { x: -0.95, z: 0.25 };
 
 // ---------------------------------------------------------------- Jake
 const chairYaw = (t: number) => -0.45 - 0.85 * E.back(seg(t, SPIN0, SPIN0 + 7)) + 0.04 * Math.sin(t * 0.3) * (t < DOOR ? 1 : 0);
-const RUNW = { t0: RUN, t1: OUT + 4, from: [CHAIR.x - 0.2, CHAIR.z + 0.1] as [number, number], to: [WALL_X - 0.9, DOOR_Z] as [number, number], step: 3, run: true, width: 0.12 };
+const RUNW = { t0: RUN, t1: OUT + 4, from: [CHAIR.x - 0.2, CHAIR.z + 0.1] as [number, number], to: [WALL_X - 0.9, DOOR_Z - 0.15] as [number, number], step: 3, run: true, width: 0.12 };
 
 const pad: ArmPose = { at: [0.12, 0.08, 0.36], axis: [1, 0, 0.2], pole: [1, -0.6, -0.2], shape: 'grip', palm: [0, 1, 0.3] };
 const cower: ArmPose = { at: [0.2, 0.32, 0.3], axis: [0, 1, 0], pole: [1, -0.6, -0.2], shape: 'open', palm: [0, 0, 1] };
@@ -446,6 +446,7 @@ export const momClip: ClipDef<{ f: number }> = {
     { f: RUN + 4, text: 'ZOOM', x: 760, y: 1500, size: 120, rot: -8, color: '#FFD064', dur: 14 },
   ],
   shorts: true,
+  skirtStiff: 0.75,
   cardLift: 0.12,
   card: { kind: 'ribbon', title: "JAKE'S MOM", start: CARD, pts: 'SUN', unit: '6PM', caption: "JAKE'S STILL UNDER 7", color: PINK, dark: '#A83560', light: '#FFD3E2' },
   fx: fxHits([[DOOR, 0.5], [YELL, 0.3]], { bloom: 0.65 }),

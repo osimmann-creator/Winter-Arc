@@ -7,7 +7,7 @@ import { faceTimeline, makeRemap } from '../kit/rig';
 import { ClipDef, Shot } from '../kit/stage';
 import { ARM, Sign, Sky, bodyOf, camDef, footAt, fxHits, mat, pelvisY, placer, swingArms, walk } from './kit';
 import { wallWithHoles } from '../kit/build';
-import { FONTS, Glitter, Slab, Snowfall, asphalt, blot, brick, geo, mbox, metric, once, paint, picture, plain, snowMaps, stucco, surface } from './look';
+import { FONTS, Glitter, Slab, Snowfall, asphalt, blot, brick, geo, mbox, metric, once, paint, picture, plain, snowMaps, snowSoft, stucco, surface } from './look';
 
 // joke-wasted-3d · Wasted, on a snowy street in the sun. He struts along the
 // pavement (0-40, a step every 6), hits the ice and his feet fly out (40,
@@ -354,7 +354,7 @@ const Shop: React.FC<{ cx: number; wall: THREE.Material; tile: number; frame: TH
 
 const LampPost: React.FC<{ x: number; z: number }> = ({ x, z }) => {
   const iron = plain('#1E1E24', { metalness: 0.6, roughness: 0.45 });
-  const snow = surface('snowLayer', snowMaps(12), { bumpScale: 0.5 });
+  const snow = snowSoft(12);
   return (
     <group position={[x, 0, z]}>
       <mesh position={[0, 0.2, 0]} material={iron} castShadow>
@@ -388,7 +388,7 @@ const LampPost: React.FC<{ x: number; z: number }> = ({ x, z }) => {
 
 const Hydrant: React.FC<{ p: V3 }> = ({ p }) => {
   const red = plain('#B5202A', { roughness: 0.42, metalness: 0.3 });
-  const snow = surface('snowLayer', snowMaps(12), { bumpScale: 0.5 });
+  const snow = snowSoft(12);
   return (
     <group position={p}>
       <mesh position={[0, 0.03, 0]} material={red} castShadow receiveShadow>
@@ -441,10 +441,10 @@ const Set: React.FC<{ f: number }> = ({ f }) => {
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.14, CURB + 6]} geometry={geo('road', () => metric(new THREE.PlaneGeometry(40, 12), 3))} material={road} receiveShadow />
       <mesh position={[0, -0.04, (FZ + CURB) / 2 - 0.15]} geometry={mbox([40, 0.08, CURB - FZ + 0.3], 2.2, [0, -0.04, (FZ + CURB) / 2 - 0.15])} material={snow} receiveShadow />
       <Slab p={[0, -0.07, CURB + 0.08]} s={[40, 0.16, 0.18]} m={granite} tile={1.5} />
-      <Slab p={[0, 0.005, CURB + 0.06]} s={[40, 0.04, 0.16]} m={snow} shadow={false} round={0.015} tile={2} />
+      <Slab p={[0, 0.005, CURB + 0.06]} s={[40, 0.04, 0.16]} m={snowSoft(11)} shadow={false} round={0.015} tile={2} />
       {/* snow shovelled into banks along the kerb, clear of the ice */}
       {[[-5.2, 1.4], [-3.6, 1.0], [2.4, 1.2], [4.0, 1.6]].map(([x, s], i) => (
-        <mesh key={i} position={[x, -0.02, CURB - 0.12]} scale={[s * 1.1, 0.42 * s, 0.55]} material={snow} castShadow receiveShadow>
+        <mesh key={i} position={[x, -0.02, CURB - 0.12]} scale={[s * 1.1, 0.42 * s, 0.55]} material={snowSoft(11)} castShadow receiveShadow>
           <sphereGeometry args={[0.6, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2]} />
         </mesh>
       ))}

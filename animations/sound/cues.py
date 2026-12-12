@@ -847,8 +847,143 @@ for _n in (1, 3, 4, 5, 6, 7, 8, 9, 10):
 
 # the Blender-Flexander versions of the inside jokes (Jokes3D) keep their cartoon clips' beats, so they share its sound
 for _n in ('scared', 'grandtheft', 'wanted', 'busted', 'wasted', 'parole', 'partners',
-           'thanksgiving', 'xmas', 'nye', 'groundhog', 'crossing', 'finalcall', 'worthit', 'mycar', 'nomap', 'basement', 'coin', 'bluehair', 'iron', 'bag', 'crashout', 'fight', 'puke', 'mma', 'radiator', 'mom', 'nets', 'liquor', 'satellite', 'phil', 'timesheet', 'valentine'):
+           'thanksgiving', 'xmas', 'nye', 'groundhog', 'crossing', 'finalcall', 'worthit', 'mycar', 'basement', 'coin', 'bluehair', 'iron', 'bag', 'crashout', 'fight', 'puke', 'mma', 'radiator', 'mom', 'nets', 'liquor', 'satellite', 'phil', 'timesheet', 'valentine'):
     CUES['joke-%s-3d' % _n] = CUES['joke-%s' % _n]
+CUES['joke-nomap-3d'] = [  # No Map (3D, 210 frames): slower laps 0-44, 46-92, 95-133 (steps every 7), LAP pops 10/58/106, frown 112, point 138, ? 142/145, card 166
+    C(0, 'wind_soft', -18, d=5.6, fi=0.3, fo=1.2),
+    *steps(list(range(3, 132, 7)), kind='snow', g=-15),
+    C(10, 'pop_in', -11), C(11, 'tom_hi', -15), C(58, 'pop_in', -11, r=1.1), C(59, 'tom_mid', -14), C(106, 'pop_in', -10, r=1.2), C(107, 'tom_hi', -13, r=0.9),
+    C(2, 'page', -17), C(50, 'page', -18, r=1.1), C(98, 'page', -18, r=0.95), C(135, 'paper_crumple', -18, d=0.4),
+    C(112, 'scratch', -18, d=0.5), C(138, 'whoosh_fast', -13), C(139, 'swish', -14),
+    C(142, 'boing', -12), C(145, 'boing', -12, r=1.15), C(150, 'owl', -24, r=1.3),
+    *joke_card(166),
+]
+CUES['joke-besties-3d'] = [  # 3 AM Besties: neon flickers on 4-13, clock ticks to 3:00 (2-20), slide into the booth 20/22, fries drop THUD 46, munch 54-80, cups 80, CLINK 90, heart 102, card 120
+    C(0, 'night', -20, d=4.0, fi=0.4, fo=1.0),
+    *[C(f, 'switch', -16, r=1.2) for f in (4, 8, 13)], C(13, 'zap', -20, r=1.4),
+    *[C(f, 'tick', -16) for f in (4, 8, 12, 16, 20)], C(20, 'ding', -14, r=1.3),
+    C(20, 'whoosh_fast', -14), C(30, 'squeak', -16, r=0.8), C(22, 'whoosh_fast', -15, r=0.9), C(32, 'squeak', -17, r=0.9),
+    C(40, 'whoosh_heavy', -10), C(46, 'thud', -4), C(46, 'sub', -9), word(47, -11), C(48, 'jump', -16),
+    *[C(f, 'pop_pluck', -16, r=0.9 + 0.05 * i) for i, f in enumerate((58, 62, 70, 74))],
+    C(81, 'glass_set', -16), C(83, 'cloth', -18), C(90, 'clink', -6), C(90, 'glass_cheers', -10), word(91, -12), C(91, 'sparkle', -12),
+    C(102, 'pop_in', -10), C(103, 'twinkle', -12), laugh(96, -16, d=1.8),
+    *joke_card(120),
+]
+CUES['joke-bestof40-3d'] = [  # Best of 40: sunny hill, the ref tosses a coin (8), NAH. (10), ref walks off 22-52, RPS pumps 26-38 (rock, TIE 40), 42-54 (paper, TIE 56), blur 58-96 to 40 ties, glare + big TIE 98, card 120
+    C(0, 'wind_soft', -22, d=4.0, fi=0.4, fo=1.0), C(2, 'chirp', -22), C(30, 'chirp', -24, r=1.1), C(80, 'chirp', -24, r=0.95),
+    C(6, 'whoosh_fast', -16), C(8, 'coin_flip', -9), C(10, 'swish', -13), word(11, -12), C(14, 'boing', -16, r=0.8),
+    *steps([22, 30, 38, 46], 'step', -18),
+    *[C(f, 'tom_mid', -12) for f in (26, 29, 32, 35)], C(38, 'slap', -8), C(40, 'stamp', -9), C(41, 'boing', -14),
+    *[C(f, 'tom_mid', -12, r=1.06) for f in (42, 45, 48, 51)], C(54, 'slap', -8, r=1.1), C(56, 'stamp', -9, r=1.05), C(57, 'boing', -14, r=1.1),
+    *[C(f, 'swish', -17, r=1.0 + 0.012 * (f - 58)) for f in range(58, 96, 2)],
+    *[C(f, 'tick', -18, r=1.0 + 0.01 * (f - 58)) for f in range(59, 96, 3)],
+    word(60, -13), word(78, -12),
+    C(97, 'whoosh_heavy', -9), C(98, 'stamp', -4), C(98, 'sub', -9), C(99, 'braam', -14, d=1.2), laugh(104, -15, d=2.0),
+    *joke_card(120),
+]
+CUES['joke-cleared-3d'] = [  # Cleared to Play: snowy hole, the cast arm rises (6) and waves 14-30, CRACK 30, the cast bursts 38, Phil pops up (POP 42), jumps out 52 and lands 65, spring 62-80 with flowers popping 66-90, wrist roll 70-84, grin 90, hop 100, card 120
+    C(0, 'wind_soft', -18, d=2.4, fi=0.3, fo=0.8),
+    C(6, 'snowa', -14), C(7, 'whoosh_fast', -15), C(9, 'boing', -17, r=1.2),
+    *[C(f, 'swish', -19, r=1.1) for f in (14, 18, 22, 26)],
+    C(30, 'crit', -6), C(30, 'glass_break', -16, r=0.7), word(31, -11), *[C(f, 'click', -16, r=0.8 + 0.05 * i) for i, f in enumerate((32, 34, 36))],
+    C(38, 'explosion', -16, r=1.4), C(38, 'clank', -12, r=1.3), C(39, 'powder', -14),
+    *[C(f, 'snowb', -17) for f in (52, 56, 60)],
+    C(41, 'whoosh', -10), C(42, 'pop', -6), word(43, -11), C(47, 'boing', -14),
+    C(52, 'whoosh_big', -10), C(53, 'jump', -12), C(65, 'land', -6), C(65, 'snowa', -12),
+    C(60, 'wind_soft', -20, d=1.0, fo=0.6), C(62, 'magic', -12), C(64, 'chirp', -15), C(78, 'chirp', -17, r=1.1), C(96, 'chirp', -18, r=0.95),
+    *[C(66 + i * 2, 'pop_pluck', -18, r=0.9 + 0.03 * i) for i in range(12)],
+    C(72, 'cloth', -18), C(76, 'click', -18, r=0.6), C(80, 'click', -18, r=0.65), C(85, 'sparkle', -13),
+    C(90, 'twinkle', -13), C(100, 'jump', -13), C(110, 'land', -11), cheer(104, -14, d=2.2),
+    *joke_card(120),
+]
+CUES['joke-diet-3d'] = [  # Balanced Diet: kitchen, four sad bites of broccoli 6-30, phone buzz 40 (THE FELLAS: BEERS?), perk 45, fork down 52, plate flung 57 (YEET), plate and florets clatter 80-92, the mug slides 66-78 into his hand, sip 82, AHHH 86, card 120
+    C(0, 'bed_warm', -24, d=4.0, fi=0.4, fo=1.0), C(0, 'chirp', -26),
+    *[C(b - 1, 'pot_clang', -24, r=1.8) for b in (6, 14, 22, 30)], *[C(b + 1, 'cloth', -20, r=1.3) for b in (6, 14, 22, 30)],
+    C(40, 'phone_vibe', -8), word(41, -13), C(42, 'notify', -12), C(44, 'pop_in', -14),
+    C(45, 'gasp', -16, r=1.2), C(46, 'jump', -15), C(52, 'pot_clang', -16, r=1.5),
+    C(56, 'whoosh_big', -9), word(58, -11), C(60, 'whoosh', -14, r=1.2),
+    C(80, 'glass_break', -14, r=1.6), C(80, 'clang', -10, r=1.3), C(82, 'bounce', -16), C(84, 'bounce', -17, r=1.2), C(92, 'bounce', -16, r=1.4),
+    C(66, 'skid', -14, r=1.3, d=0.4), C(66, 'whoosh_fast', -16), C(78, 'glass_set', -10), C(79, 'bottle_clink', -14),
+    C(83, 'pour', -18, d=0.5), C(86, 'steam', -14), word(87, -12), C(87, 'sparkle', -12), cheer(94, -16, d=2.0),
+    *joke_card(120),
+]
+CUES['joke-fridge-3d'] = [  # Mom's Fridge: the days tick off M T W T F (8-28), the gold star swoops 36 and SLAPS on 44, sparkles 52-92, Mom: SO PROUD OF YOU! 66, hearts 84, fists up 96, card 120
+    C(0, 'bed_warm', -24, d=4.0, fi=0.4, fo=1.0),
+    *[C(f, 'pencil', -14, r=1.0 + 0.04 * i) for i, f in enumerate((8, 13, 18, 23, 28))], *[C(f + 1, 'pop_pluck', -18, r=1.0 + 0.06 * i) for i, f in enumerate((8, 13, 18, 23, 28))],
+    C(34, 'whoosh_big', -12), C(38, 'twinkle', -16), C(44, 'slap', -4), C(44, 'gem', -10), word(45, -11), C(46, 'sparkle', -12),
+    *[C(f, 'twinkle', -18, r=1.0 + 0.05 * i) for i, f in enumerate((52, 57, 62, 80, 86, 92))],
+    C(66, 'pop_in', -12), C(67, 'kiss', -16), C(84, 'magic', -16), *[C(84 + i * 5, 'bubble', -18, r=1.1 + 0.1 * i) for i in range(3)],
+    C(96, 'jump', -14), C(97, 'triad', -12), cheer(98, -14, d=2.0),
+    *joke_card(120),
+]
+CUES['joke-jailbreak-3d'] = [  # Jailbreak: the gym, WHAM the door bangs open 9, Jake hauls the radiator in on a chain 12-86 (scrape and sparks, SCRRRAPE 48), stops 86, turns 88, flexes 92, hop 106, card 120
+    C(0, 'bed_warm', -26, d=4.0, fi=0.4, fo=1.0),
+    C(8, 'whoosh_heavy', -10), C(9, 'door_slam', -3), C(9, 'boom_short', -10), word(10, -11), C(12, 'city', -22, d=2.6, fi=0.2, fo=0.8),
+    *[C(f, 'chain', -14, r=0.9 + 0.04 * (i % 3)) for i, f in enumerate(range(14, 86, 10))],
+    *[C(f, 'scratch', -11, r=0.7 + 0.05 * (i % 3), d=0.35) for i, f in enumerate(range(13, 86, 5))],
+    *[C(f, 'zap', -22, r=1.6) for f in range(16, 86, 9)],
+    *steps(list(range(22, 86, 10)), 'step', -16),
+    word(49, -12), C(86, 'metal_drop', -8), C(87, 'clank', -10), C(88, 'cloth', -16),
+    C(92, 'punch_body', -14, r=1.2), C(95, 'sparkle', -11), C(97, 'ding', -12), C(106, 'jump', -14), C(112, 'chain', -14), laugh(100, -16, d=2.0),
+    *joke_card(120),
+]
+CUES['joke-lockedout-3d'] = [  # Locked Out: night lawn, Zzz upstairs, pebbles thrown 20/44/66 hit the glass 28/52/74 (PLINK), the phone on his belt buzzes 32/58/84 with the door code, stays lit 92, card 120
+    C(0, 'night', -20, d=4.2, fi=0.4, fo=1.0), C(0, 'owl', -26), C(2, 'pop_in', -16),
+    *[C(f, 'whoosh_fast', -15, r=1.2) for f in (20, 44, 66)],
+    C(28, 'glass_set', -9, r=1.4), C(28, 'tick', -10), C(52, 'glass_set', -8, r=1.3), C(52, 'tick', -9),
+    C(74, 'glass_set', -4, r=1.1), C(74, 'clink', -6), C(75, 'boom_short', -14), word(75, -10),
+    *[C(f, 'phone_vibe', -8) for f in (32, 58, 84)], C(34, 'notify', -12), C(60, 'notify', -12), C(86, 'notify', -10),
+    word(29, -14), word(53, -13), C(78, 'gasp', -18), C(92, 'heartbeat', -18, d=1.2, fo=0.4), C(96, 'phone_vibe', -14), C(108, 'phone_vibe', -15),
+    *joke_card(120),
+]
+CUES['joke-pullout-3d'] = [  # The Pull-Out: dawn, Zzz 0-20, BOING the bar comes up 20, he rolls 28, BOING! 34, the bed folds 46, SNAP! 50, feet wiggle 60/76/92/106, review 66, one star 72, card 120
+    C(0, 'bed_warm', -26, d=2.2, fi=0.4, fo=0.8), C(0, 'chirp', -22), C(4, 'clock', -22, d=1.8, fo=0.4),
+    C(20, 'boing', -6), C(20, 'squeak', -12), word(21, -12), C(22, 'gasp', -16),
+    C(28, 'cloth', -15), C(30, 'squeak', -14, r=0.9),
+    C(34, 'boing', -4, r=0.9), C(34, 'squeak', -10, r=1.1), word(35, -11),
+    C(44, 'squeak', -12, r=0.7, d=0.4), C(46, 'whoosh_fast', -10), C(50, 'slam', -3), C(50, 'clang', -9), C(51, 'boom_short', -11), word(51, -9),
+    *[C(f, 'squeak', -17, r=1.3) for f in (60, 76, 92, 106)],
+    C(66, 'pop_in', -10), C(67, 'notify', -14), C(72, 'stamp', -9), C(72, 'ding', -12), C(78, 'laugh', -18, d=1.4, fo=0.5),
+    *joke_card(120),
+]
+CUES['joke-retire-3d'] = [  # Retire the Number: dark arena, the spots CLUNK on 6, Dylan salutes 14, the LA4 jersey rises on its wires 16-74, locks in 76 (confetti, flashes), arms up 80, hop 82, card 120
+    C(0, 'rumble', -26, d=1.0, fo=0.4), C(6, 'switch', -4), C(6, 'boom_short', -10), C(7, 'clang', -16), word(7, -12),
+    C(10, 'gasp', -20), C(14, 'cloth', -15), C(16, 'drumroll', -16, d=1.9, fi=0.5, fo=0.3), C(18, 'rope', -16, d=1.8, fo=0.5),
+    C(46, 'heartbeat', -20, d=0.9, fo=0.3), C(66, 'whoosh', -16),
+    C(76, 'clank', -6), C(76, 'boom', -8), C(76, 'party_pop', -8), C(77, 'fanfare', -10, d=1.8, fo=0.6), C(78, 'shutter', -12),
+    cheer(78, -9, d=3.0), applause(80, -12, d=2.6), C(82, 'party_pop', -11), C(82, 'jump', -14),
+    *[C(f, 'shutter', -16, r=1.1) for f in (84, 88, 93, 98, 104, 108)],
+    *joke_card(120),
+]
+CUES['joke-signal-3d'] = [  # Signal Lost: mission control, typing, LAST CONTACT DAY 1/2/3 (0/22/44), bars drop 16/30/44/58, static, SIGNAL LOST 62, he spins round 63-71 in a panic, CONNOR, COME IN! 84 (bubble 88), card 120
+    C(0, 'space', -22, d=4.0, fi=0.4, fo=1.0), C(0, 'pad', -26, d=2.0, fi=0.4, fo=0.6),
+    *[C(f, 'click', -20, r=1.0 + 0.1 * (i % 3)) for i, f in enumerate(range(2, 60, 4))],
+    *[C(f, 'tick', -12) for f in (22, 44)],
+    *[C(f, 'power_down', -16, r=1.4 + 0.1 * i, d=0.4) for i, f in enumerate((16, 30, 44, 58))],
+    C(56, 'scratch', -16, r=1.4, d=0.3), C(62, 'alarm', -10, d=2.0, fo=0.5), C(62, 'crit', -8), C(63, 'wind', -14, d=1.2, fo=0.4), word(63, -12),
+    C(63, 'spin', -12, d=0.5), C(64, 'squeak', -14), C(66, 'gasp', -14), C(67, 'pop_in', -14), C(72, 'heartbeat', -16, d=1.0, fo=0.3),
+    C(84, 'switch', -12), C(85, 'notify', -14, r=0.8), C(88, 'pop_in', -10), C(94, 'wind_soft', -20, d=1.0, fo=0.5), C(104, 'scratch', -20, r=1.6, d=0.4),
+    *joke_card(120),
+]
+CUES['joke-spring-3d'] = [  # Early Spring: grey morning, snow, Phil pops out 12, looks down 24, dotted outline and ? 30, NO SHADOW! 40, shades on 54, the sun comes out 60, chair and umbrella pop open 76, he hops into the chair 82-91, glint 98, card 120
+    C(0, 'wind_soft', -22, d=2.2, fi=0.4, fo=0.8), C(10, 'whoosh', -16), C(12, 'pop', -6), C(12, 'snowa', -10), C(14, 'boing', -16),
+    C(24, 'swish', -18), C(30, 'pop_in', -12), C(31, 'squeak', -18, r=1.4), word(40, -10), C(41, 'sting_soft', -14, d=1.0, fo=0.4),
+    C(50, 'cloth', -18), C(54, 'click', -8), C(54, 'twinkle', -16), C(58, 'whoosh_big', -14),
+    C(60, 'sting_reveal', -12, d=1.6, fo=0.6), C(62, 'chirp', -18), C(66, 'waves', -24, d=2.4, fi=0.6, fo=0.8),
+    C(76, 'pop_pluck', -9), C(78, 'whoosh_fast', -14), C(78, 'pop_pluck', -11, r=1.2),
+    C(82, 'jump', -12), C(83, 'snowb', -12), C(91, 'thud', -12), C(91, 'squeak', -14), C(93, 'cloth', -16),
+    C(98, 'sparkle', -9), C(99, 'twinkle', -14), laugh(102, -18, d=1.6),
+    *joke_card(120),
+]
+CUES['joke-volcano-3d'] = [  # The Volcano: 4:59 AM dark, two headlamps climbing 20-72, 5:00 AM 44, sunrise 48-90, onto the rim 74, arms up 78, the crater burps 92 (BURP!) and the beanies blow off, card 120
+    C(0, 'night', -20, d=1.8, fi=0.4, fo=0.8), C(0, 'wind', -22, d=4.0, fi=0.5, fo=1.0), C(0, 'fire_loop', -26, d=4.0, fi=0.6, fo=1.0),
+    *steps(list(range(24, 72, 9)), 'step', -17), *[C(f, 'gravel', -20, r=1.0 + 0.05 * (i % 3), d=0.3) for i, f in enumerate(range(28, 72, 9))],
+    C(44, 'tick', -10), C(44, 'bell_desk', -14), C(48, 'sting_soft', -16, d=1.6, fo=0.6), C(62, 'rooster', -20),
+    C(74, 'land_dirt', -14), C(78, 'cheer', -12, d=1.4, fo=0.5), C(78, 'jump', -14), C(80, 'fanfare', -14, d=1.2, fo=0.5),
+    C(91, 'rumble', -10, d=0.6, fo=0.3), C(92, 'burp', -2), C(92, 'boom', -8), C(93, 'steam', -9, d=1.0, fo=0.5), C(93, 'whoosh_big', -10), word(93, -10),
+    C(95, 'gasp', -14), C(106, 'cloth', -18),
+    *joke_card(120),
+]
 CUES['joke-warhero-3d'] = [  # War Hero: the parade marches in 0-62, stop 62, the medal falls 66-74 (DING 75), confetti 78/84, bounces 88/98/108, card 120
     C(0, 'city', -22, d=2.4, fi=0.3, fo=0.6), cheer(0, -18, d=2.2), *steps(list(range(2, 62, 6)), g=-15),
     *[C(f, 'cajon', -15) for f in range(0, 62, 12)], C(62, 'thud', -14),

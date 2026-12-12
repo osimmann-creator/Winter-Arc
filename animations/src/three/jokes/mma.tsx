@@ -3,13 +3,13 @@ import * as THREE from 'three';
 import { RigView } from '../blender/rig';
 import { E, rng, seg } from '../kit/math';
 import { ArmPose, armTrack, v } from '../kit/moves';
-import { BodySpec, FootSpec, faceTimeline, makeRemap } from '../kit/rig';
+import { BodySpec, FootSpec, faceTimeline, makeRemap, kneePole } from '../kit/rig';
 import { CastView, ClipDef, Shot } from '../kit/stage';
-import { ARM, Box, Sign, bodyOf, camDef, footAt, fxHits, pelvisY, placer, sitAt, stance } from './kit';
+import { ARM, Box, Sign, bodyOf, camDef, footAt, fxHits, pelvisY, placer, reach, sitAt, stance } from './kit';
 import { Cone, FONTS, Halo, Puff, Puffs, geo, once, picture, plain } from './look';
 
 // joke-mma-3d · MMA Guy. An empty octagon under the arena lights: Amaan,
-// gloves on, bouncing (I DO MMA 4). A jab-cross into thin air (HIYAAA 26).
+// bare red fists, bouncing (I DO MMA 4). A jab-cross into thin air (HIYAAA 26).
 // He goes for the spinning back kick (SPIN 50, WHOOSH?), spins one turn too
 // many, and goes down flat on his backside (THUD. 66). Lies there. Gets up
 // (88), points right at us (I'M BETTER THAN ALL OF U 100). Paper cups fly in
@@ -33,75 +33,130 @@ const guard: ArmPose = { at: [0.14, 0.6, 0.3], axis: [0, 1, 0], pole: [1, -0.7, 
 const guardLow: ArmPose = { at: [0.2, 0.46, 0.28], axis: [0, 1, 0], pole: [1, -0.7, -0.1], shape: 'fist', palm: [-1, 0, 0.3] };
 const jab: ArmPose = { at: [0.06, 0.62, 0.8], axis: [0, 0, 1], pole: [1, -0.4, 0], shape: 'fist', palm: [0, -1, 0] };
 const tuck: ArmPose = { at: [0.12, 0.48, 0.16], axis: [0, 1, 0], pole: [1, -0.6, -0.3], shape: 'fist' };
-const propped: ArmPose = { at: [0.36, -0.36, -0.32], axis: [0, -1, 0], pole: [1, 0.2, -0.5], shape: 'open', palm: [0, -1, 0] };
 const flail: ArmPose = { ...ARM.wide, at: [0.78, 0.7, 0.1] };
 
-const armL = armTrack([[0, guard], [PUNCH - 2, guard, 2], [PUNCH, jab, 2], [PUNCH + 3, guard, 3], [SPIN0, tuck, 4], [FALL0, flail, 3], [FALL + 1, propped, 3], [UP, guardLow, 6], [POINT - 3, ARM.hips, 3]]);
-const armR = armTrack([[0, guard], [PUNCH + 3, guard, 2], [PUNCH + 5, jab, 2], [PUNCH + 9, guard, 3], [SPIN0, tuck, 4], [FALL0, flail, 3], [FALL + 1, propped, 3], [UP, guardLow, 6], [POINT - 3, ARM.point, 3]]);
+const armL = armTrack([[0, guard], [PUNCH - 2, guard, 2], [PUNCH, jab, 2], [PUNCH + 3, guard, 3], [SPIN0, tuck, 4], [FALL0, flail, 3], [FALL + 1, ARM.hang, 3], [UP + 6, guardLow, 6], [POINT - 3, ARM.hips, 3]]);
+const armR = armTrack([[0, guard], [PUNCH + 3, guard, 2], [PUNCH + 5, jab, 2], [PUNCH + 9, guard, 3], [SPIN0, tuck, 4], [FALL0, flail, 3], [FALL + 1, ARM.hang, 3], [UP + 6, guardLow, 6], [POINT - 3, ARM.point, 3]]);
 const face = faceTimeline(
   [[0, 'cocky'], [10, 'focus'], [PUNCH - 2, 'grit'], [PUNCH + 2, 'strain'], [PUNCH + 12, 'cocky'], [SPIN0, 'focus'], [SPIN, 'strain'], [FALL0, 'panic'], [FALL, 'wince'], [FALL + 12, 'wince'], [UP, 'focus'], [POINT - 3, 'cocky'], [BOO + 6, 'wow'], [CARD, 'cocky']],
   { blinks: [14, 38, 80, 96, 140] },
 );
 
 /** his yaw: turned a little to his right in his stance, then one and a bit turns */
-const yawAt = (t: number) => -0.35 + (Math.PI * 2 + 0.95) * E.inOut(seg(t, SPIN0 + 2, FALL0 + 2)) - 0.35 * E.inOut(seg(t, UP, UP + 8));
-const sitK = (t: number) => E.in(seg(t, FALL0 + 2, FALL)) * (1 - E.inOut(seg(t, UP, UP + 8)));
+// once the spin is over, drop the full turn it counted: his feet on the mat face SIT_YAW, and a yaw a whole turn
+// away from theirs would twist his hips (and the skirt on them) half a turn round as the two are blended
+const yawAt = (t: number) => -0.35 + (Math.PI * 2 + 0.95) * E.inOut(seg(t, SPIN0 + 2, FALL0 + 2)) - (t >= FALL0 + 2 ? Math.PI * 2 : 0) - 0.35 * E.inOut(seg(t, UP + 6, UP + 14));
 const SEAT = { x: 0.05, z: -0.38 };
+const SIT_YAW = 0.6;
+// the fall: a wobble off the spin (FALL0..FALL0+3), then his feet go out from under him and he
+// lands on his backside, legs out, leaning back on both hands. Getting up: knees in, a push off
+// the floor, up through a crouch, and he's standing where his feet were.
+const TUCK0 = UP - 9;
+const RISE0 = UP - 2;
+const RISE1 = UP + 4; // up quickly: a fighter springs back to his feet
+const dropK = (t: number) => E.in(seg(t, FALL0 + 3, FALL));
+const tuckK = (t: number) => E.inOut(seg(t, TUCK0, RISE0));
+const riseK = (t: number) => E.inOut(seg(t, RISE0, RISE1));
+const SP = placer(SEAT.x, SEAT.z, SIT_YAW);
+const C2 = SP(0, 0, 0.36); // where he stands once he's back up: over his tucked feet
 
-const mixFoot = (a: FootSpec, b: FootSpec, k: number): FootSpec => ({
+const mixFoot = (a: FootSpec, b: FootSpec, k: number, sd: 1 | -1 = 1): FootSpec => ({
   ...b,
+  // knee direction blends too, so going down onto the mat (knees up) and back up never snaps
+  pole: a.pole || b.pole ? (a.pole ?? kneePole(sd, a.yaw)).clone().lerp(b.pole ?? kneePole(sd, b.yaw), k).normalize() : undefined,
   at: a.at.clone().lerp(b.at, k),
   yaw: a.yaw + (b.yaw - a.yaw) * k,
   pitch: (a.pitch ?? 0) * (1 - k) + (b.pitch ?? 0) * k,
   goal: b.goal ? (a.goal ?? a.at).clone().lerp(b.goal, k) : undefined,
   goalW: (a.goalW ?? 0) * (1 - k) + (b.goalW ?? 0) * k,
 });
+const bez = (a: THREE.Vector3, c: THREE.Vector3, b: THREE.Vector3, u: number) =>
+  a.clone().multiplyScalar((1 - u) * (1 - u)).add(c.clone().multiplyScalar(2 * u * (1 - u))).add(b.clone().multiplyScalar(u * u));
 
 const amaan = (t: number): BodySpec => {
   const yaw = yawAt(t);
-  const k = sitK(t);
+  const down = dropK(t);
+  const tuck = tuckK(t);
+  const rise = riseK(t);
+  const after = t >= RISE0;
   const bounce = t < SPIN0 || t > POINT - 4 ? Math.abs(Math.sin(t * 0.42)) * 0.035 * (t > POINT - 4 ? 0.3 : 1) : 0;
   const punch = Math.exp(-Math.abs(t - PUNCH) / 2.5) + Math.exp(-Math.abs(t - PUNCH - 5) / 2.5);
   const kick = E.out(seg(t, SPIN - 2, SPIN + 2)) * (1 - E.inOut(seg(t, SPIN + 5, FALL0)));
-  const stand = v(0, pelvisY(1.0) - 0.04 + bounce - 0.06 * kick, 0);
-  const sit = sitAt(SEAT.x, SEAT.z, 0.6, 0.1, 0, 0.62, 0.2);
-  const legsUp = Math.sin(Math.PI * seg(t, FALL - 1, FALL + 7)) * (1 - k * 0); // feet fly up as he lands
-  const pelvis = stand.clone().lerp(sit.pelvis, k).add(v(0, 0.04 * Math.exp(-Math.max(0, t - FALL) / 2) * (t >= FALL ? Math.cos((t - FALL) * 1.4) : 0), 0));
+  const wobble = Math.sin(Math.PI * seg(t, FALL0 - 1, FALL0 + 5));
+  // standing centre: the middle of the octagon, then where he got up
+  const cx = after ? C2.x : 0;
+  const cz = after ? C2.z : 0;
+  const stand = v(cx, pelvisY(1.0) - 0.04 + bounce - 0.06 * kick, cz);
+  // sitting on the mat, legs out; then the feet tucked in under the knees
+  const sitOut = sitAt(SEAT.x, SEAT.z, SIT_YAW, 0.1, 0, 0.78, 0.12);
+  const sitIn = sitAt(SEAT.x, SEAT.z, SIT_YAW, 0.1, 0, 0.36, 0.12);
+  const landBob = t >= FALL ? 0.035 * Math.exp(-(t - FALL) / 2) * Math.cos((t - FALL) * 1.4) : 0;
+  let pelvis: THREE.Vector3;
+  if (t < RISE0) {
+    // the wobble sways him back, then down and back onto the mat
+    const sway = v(Math.sin(SIT_YAW) * -0.06, 0.02, -0.06).multiplyScalar(wobble * (1 - down));
+    pelvis = stand.clone().add(sway).lerp(sitOut.pelvis, down).add(v(0, landBob, 0));
+    // a shuffle forward onto the feet as he tucks
+    pelvis.add(SP(0, 0, 0.06).sub(SP(0, 0, 0)).multiplyScalar(tuck));
+  } else {
+    const from = sitOut.pelvis.clone().add(SP(0, 0, 0.06).sub(SP(0, 0, 0)));
+    const crouch = v(C2.x, pelvisY(0.9), C2.z).add(SP(0, 0, -0.1).sub(SP(0, 0, 0)));
+    pelvis = bez(from, crouch, stand, rise);
+  }
   // feet: a boxer's stance that pivots through the spin, the kicking leg out at the spin's height
   const P = placer(0, 0, yaw);
-  const stanceFeet = { L: { ...stance(0, 0, yaw, 0.19).L, at: P(0.19, 0, 0.12).setY(stance(0, 0, yaw).L.at.y) }, R: { ...stance(0, 0, yaw, 0.19).R, at: P(-0.19, 0, -0.14).setY(stance(0, 0, yaw).R.at.y) } };
-  let R: FootSpec = stanceFeet.R;
-  if (kick > 0) R = mixFoot(stanceFeet.R, footAt(P(-0.55, 0.95, 0.35), yaw - 0.6, -0.5), kick);
+  const base = stance(0, 0, yaw, 0.19);
+  const stanceFeet = { L: { ...base.L, at: P(0.19, 0, 0.12).setY(base.L.at.y) }, R: { ...base.R, at: P(-0.19, 0, -0.14).setY(base.R.at.y) } };
   let L: FootSpec = stanceFeet.L;
-  if (k > 0) {
-    const sl = sit.feet.L;
-    const sr = sit.feet.R;
-    const up = (f: FootSpec) => ({ ...f, at: f.at.clone().add(v(0, 0.35 * legsUp, 0)), goal: f.goal?.clone().add(v(0, 0.35 * legsUp * 1.527, 0)) });
-    L = mixFoot(L, up(sl), k);
-    R = mixFoot(R, up(sr), k);
+  let R: FootSpec = stanceFeet.R;
+  if (kick > 0) R = mixFoot(stanceFeet.R, footAt(P(-0.55, 0.95, 0.35), yaw - 0.6, -0.5), kick, -1);
+  if (t >= FALL0 + 3 && t < RISE0) {
+    // feet slide out ahead as he goes down, kick up a little on the landing, then tuck in
+    const kickUp = 0.14 * Math.sin(Math.PI * seg(t, FALL - 2, FALL + 5));
+    const lift = (f: FootSpec) => ({ ...f, at: f.at.clone().add(v(0, kickUp, 0)), goal: f.goal?.clone().add(v(0, kickUp * 1.527, 0)) });
+    const sL = mixFoot(sitOut.feet.L, sitIn.feet.L, tuck);
+    const sR = mixFoot(sitOut.feet.R, sitIn.feet.R, tuck, -1);
+    L = mixFoot(L, lift(sL), down);
+    R = mixFoot(R, lift(sR), down, -1);
+  } else if (after) {
+    // standing up where his feet are: they stay planted, then settle into his stance
+    const planted = stance(C2.x, C2.z, SIT_YAW, 0.19);
+    const fin = stance(C2.x, C2.z, yaw, 0.19);
+    const k2 = E.inOut(seg(t, RISE1, RISE1 + 4));
+    const plantL = mixFoot(sitIn.feet.L, { ...planted.L, goal: undefined, goalW: 0 }, E.inOut(seg(t, RISE0, RISE0 + 4)));
+    const plantR = mixFoot(sitIn.feet.R, { ...planted.R, goal: undefined, goalW: 0 }, E.inOut(seg(t, RISE0, RISE0 + 4)), -1);
+    L = mixFoot(plantL, fin.L, k2);
+    R = mixFoot(plantR, fin.R, k2, -1);
   }
   const fc = face(t);
-  fc.gaze = t > POINT - 4 ? [0, 0] : t >= FALL ? [0.1, 0.3] : [0, 0.02];
-  return bodyOf({
+  fc.gaze = t > POINT - 4 ? [0, 0] : t >= FALL && t < RISE1 ? [0.1, 0.3] : [0, 0.02];
+  const sitting = down * (1 - rise);
+  const lean = -0.42 * sitting * (1 - tuck) + 0.5 * tuck * (1 - rise) + 0.75 * Math.sin(Math.PI * Math.min(1, rise * 1.15));
+  const b = bodyOf({
     pelvis,
-    torso: [0.12 + 0.1 * punch - 0.35 * kick - 0.7 * k * E.inOut(seg(t, FALL, FALL + 5)) + 0.06 * (t > POINT - 4 ? 1 : 0), yaw + 0.3 * punch * (t > PUNCH + 2 ? -1 : 1) - (t > POINT - 4 ? -0.35 : 0) * 0, -0.25 * kick],
+    torso: [0.12 * (1 - sitting) + 0.1 * punch - 0.35 * kick - 0.25 * wobble * (1 - down) + lean + 0.06 * (t > POINT - 4 ? 1 : 0), yaw + 0.3 * punch * (t > PUNCH + 2 ? -1 : 1), -0.25 * kick + 0.12 * wobble * (1 - down)],
     armL: armL(t),
     armR: armR(t),
     feet: { L, R },
-    head: [0.1 - 0.15 * kick + (t >= FALL && t < UP ? 0.35 + 0.1 * Math.sin(t * 0.3) : 0) - 0.1 * (t > POINT - 4 ? 1 : 0), -0.1 * yaw * 0 + (t >= FALL && t < UP ? 0.2 * Math.sin(t * 0.25) : 0), 0],
+    head: [0.1 - 0.15 * kick + (t >= FALL && t < TUCK0 ? 0.3 + 0.08 * Math.sin(t * 0.3) : 0) - 0.1 * (t > POINT - 4 ? 1 : 0), t >= FALL && t < TUCK0 ? 0.2 * Math.sin(t * 0.25) : 0, 0],
     face: fc,
-    shrug: 0.25 - 0.1 * k + 0.15 * (t > POINT - 4 ? 1 : 0),
+    shrug: 0.25 - 0.1 * sitting + 0.15 * (t > POINT - 4 ? 1 : 0),
   });
+  // on the mat: palms flat behind him, propping him up; then beside his hips to push off
+  const prop = E.inOut(seg(t, FALL - 2, FALL + 1)) * (1 - E.inOut(seg(t, TUCK0, TUCK0 + 4)));
+  const push = E.inOut(seg(t, TUCK0, TUCK0 + 4)) * (1 - E.inOut(seg(t, RISE0 + 1, RISE0 + 5)));
+  if (prop > 0) {
+    reach(b, 'L', SP(0.3, 0.03, -0.3), prop, 'open');
+    reach(b, 'R', SP(-0.3, 0.03, -0.3), prop, 'open');
+  }
+  if (push > 0) {
+    reach(b, 'L', SP(0.3, 0.03, 0.02), push, 'open');
+    reach(b, 'R', SP(-0.3, 0.03, 0.02), push, 'open');
+  }
+  return b;
 };
 
-// ---------------------------------------------------------------- gloves, cups
-const Glove: React.FC<{ s?: { pos: THREE.Vector3; q: THREE.Quaternion } }> = ({ s }) =>
-  s ? (
-    <group position={s.pos} quaternion={s.q}>
-      <mesh position={[0, 0.045, 0]} scale={[0.085, 0.098, 0.1]} castShadow material={plain(RED, { roughness: 0.32, metalness: 0.05, envMapIntensity: 1.4 })} geometry={geo('glove', () => new THREE.SphereGeometry(1, 20, 14))} />
-      <mesh position={[0, 0.14, 0]} castShadow material={plain('#F4F0EA', { roughness: 0.5 })} geometry={geo('gloveCuff', () => new THREE.CylinderGeometry(0.052, 0.05, 0.07, 16))} />
-    </group>
-  ) : null;
+// ---------------------------------------------------------------- cups
 const CUPS = (() => {
   const r = rng(61);
   return [0, 1, 2, 3, 4].map((i) => ({ f0: BOO + i * 3, from: v(i % 2 ? 3.4 : -3.4, 2.6 + r(), 1.5 + r() * 1.5), to: v((r() - 0.5) * 1.8, 0.04, 0.4 + r() * 1.0), c: ['#D62D2D', '#2F66E6', '#FFFFFF', '#D62D2D', '#FFD064'][i] }));
@@ -134,8 +189,6 @@ const MMAProps: React.FC<{ shot: Shot; props: Props; rig?: RigView; cast?: CastV
   const head = rig?.head?.pos;
   return (
     <>
-      <Glove s={rig?.sockets.L} />
-      <Glove s={rig?.sockets.R} />
       <Puffs f={f} puffs={thud} tint={[1.05, 1.0, 0.98]} />
       <Cups f={f} />
       {head && f < CARD && (
@@ -340,6 +393,9 @@ export const mma: ClipDef<Props> = {
     { f: POINT, text: "I'M BETTER THAN ALL OF U", x: 540, y: 300, size: 64, rot: -4, color: '#FFC9C9', dur: 22 },
   ],
   shorts: true,
+  // a stiff skirt: seated on the mat with his legs out, loose cloth tangles between his thighs
+  skirtStiff: 0.92,
+  hands: '#FF5A52',
   cardLift: 0.12,
   card: { kind: 'ribbon', title: 'MMA GUY', start: CARD, pts: '4', unit: 'SESSIONS', caption: 'AMAAN DOES MMA. HE TOLD US.', color: RED, dark: '#962830', light: '#FFC9C9' },
   fx: fxHits([[PUNCH, 0.3], [FALL, 0.7]], { bloom: 0.7 }),

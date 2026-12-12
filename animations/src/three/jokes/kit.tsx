@@ -368,7 +368,15 @@ export const footAt = (at: THREE.Vector3, yaw: number, pitch = 0): FootSpec => (
 export const sitAt = (x: number, z: number, yaw: number, seatY: number, floorY = 0, out = 0.48, gap = 0.16) => {
   const P = placer(x, z, yaw);
   const pelvis = P(0, pelvisY(seatY + 0.11), 0);
-  return { pelvis, feet: { L: footAt(P(gap, floorY + 0.077, out), yaw + 0.12), R: footAt(P(-gap, floorY + 0.077, out), yaw - 0.12) } };
+  const L = footAt(P(gap, floorY + 0.077, out), yaw + 0.12);
+  const R = footAt(P(-gap, floorY + 0.077, out), yaw - 0.12);
+  // sitting on the floor the legs run forward, so the knees have to rise; a forward pole would splay them sideways
+  if (seatY - floorY < 0.25) {
+    const up = (s: 1 | -1) => new THREE.Vector3(s * 0.28, 1, 0.3).normalize().applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
+    L.pole = up(1);
+    R.pole = up(-1);
+  }
+  return { pelvis, feet: { L, R } };
 };
 /** Mix two numbers or vectors. */
 export const mixV = (a: THREE.Vector3, b: THREE.Vector3, k: number) => a.clone().lerp(b, k);

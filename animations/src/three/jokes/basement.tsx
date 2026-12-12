@@ -52,7 +52,7 @@ const gapEdge = (f: number) => X1 + slideAt(f) - 0.02; // where the sliding pane
 
 // ---------------------------------------------------------------- Dean
 const LAND_AT = v(1.12, 0, 1.85);
-const TIPTOE = { t0: TIP, t1: TIP + 48, from: [LAND_AT.x, LAND_AT.z] as [number, number], to: [3.7, 2.35] as [number, number], step: 6, lift: 0.17, width: 0.15 };
+const TIPTOE = { t0: TIP, t1: TIP + 48, from: [LAND_AT.x, LAND_AT.z] as [number, number], to: [3.7, 2.35] as [number, number], step: 8, lift: 0.11, width: 0.12 };
 const deanFace = faceTimeline(
   [[0, 'focus'], [IN0 + 2, 'grit'], [STUCK, 'strain'], [HNNG, 'pop'], [HNNG + 6, 'strain'], [POP - 6, 'wince'], [POP, 'panic'], [LAND, 'wince'], [TIP - 2, 'sneak']],
   { blinks: [16, 92, 112] },
@@ -141,15 +141,15 @@ const deanBody = (t: number): BodySpec => {
   }
   // ---- tiptoe off into the dark: low, high knees, on his toes, a look back at the house
   const w = walk(t, TIPTOE);
-  const lower = 0.07;
-  const bob = 0.03 * Math.abs(Math.sin(Math.PI * w.phase));
+  const lower = 0.025;
+  const bob = 0.02 * Math.abs(Math.sin(Math.PI * w.phase));
   const pelvis = v(w.pelvis.x, pelvisY(0.99 - lower + bob), w.pelvis.z);
-  const toe = (f0: FootSpec): FootSpec => ({ ...f0, at: f0.at.clone(), pitch: Math.max(f0.pitch, 0.55) });
+  const toe = (f0: FootSpec): FootSpec => ({ ...f0, at: f0.at.clone(), pitch: Math.max(f0.pitch, 0.3) });
   const s = Math.cos(Math.PI * w.phase);
-  const look = t < AWAY ? -0.85 * E.sine(seg(t, TIP, TIP + 6)) : -0.85 + 0.85 * E.sine(seg(t, AWAY + 2, AWAY + 8));
+  const look = t < AWAY ? -0.6 * E.sine(seg(t, TIP, TIP + 6)) : -0.6 + 0.6 * E.sine(seg(t, AWAY + 2, AWAY + 8));
   return bodyOf({
     pelvis,
-    torso: [0.3, w.yaw, 0.05 * s],
+    torso: [0.16, w.yaw, 0.03 * s],
     armL: sneak(s),
     armR: sneak(-s),
     feet: { L: toe(w.feet.L), R: toe(w.feet.R) },
