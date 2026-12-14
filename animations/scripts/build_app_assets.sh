@@ -85,6 +85,9 @@ Retire3D:joke-retire-3d:3.0:0
 Signal3D:joke-signal-3d:3.0:0
 Spring3D:joke-spring-3d:3.0:0
 Volcano3D:joke-volcano-3d:3.0:0
+Mayo3D:joke-mayo-3d:2.8:0
+KickedOut3D:joke-kickedout-3d:2.0:0
+KickedOut23D:joke-kickedout2-3d:2.3:0
 GunShow:gym-2:2.3:0
 LegDay:gym-3:2.55:0
 Atlas:gym-4:2.4:0

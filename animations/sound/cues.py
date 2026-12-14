@@ -992,3 +992,34 @@ CUES['joke-warhero-3d'] = [  # War Hero: the parade marches in 0-62, stop 62, th
     *[C(f, 'jump', -16) for f in (88, 98, 108)],
     *joke_card(120),
 ]
+CUES['joke-mayo-3d'] = [  # Scared of Mayo: kitchen, Dean strolls in 0-26, looks down 28, mayo...? 31, AAAAH! 36, spins and runs out 39-57, ducks behind the wall 64, peeks 72-84, POP! the lid 96, ducks, peeks again 104-116, card 120
+    C(0, 'bed_warm', -24, d=4.0, fi=0.4, fo=1.0), C(0, 'clock', -26, d=1.2, fo=0.4), C(4, 'pop_in', -16),
+    *steps(list(range(4, 26, 8)), g=-15), C(28, 'tick', -16), C(31, 'squeak', -16, r=0.8), word(31, -16),
+    C(34, 'gasp', -10), C(36, 'scream', -6), C(36, 'sting_reveal', -10, d=0.8, fo=0.3), word(36, -11), C(37, 'jump', -14),
+    C(40, 'whoosh_fast', -10), *steps([45, 50, 54, 58, 61], g=-11), C(64, 'cloth', -14), C(66, 'thud', -16),
+    C(70, 'heartbeat', -16, d=1.6, fo=0.5), C(74, 'squeak', -20, r=1.3), C(84, 'gasp', -20, r=1.2),
+    C(95, 'squeak', -16, r=0.6), C(96, 'cork', -4), C(96, 'pop', -6), word(96, -10), C(98, 'whoosh_fast', -12), C(99, 'scream', -16, r=1.3), C(106, 'clank', -16),
+    C(108, 'heartbeat', -18, d=0.8, fo=0.3),
+    *joke_card(120),
+]
+CUES['joke-kickedout-3d'] = [  # Kicked Out (not let in): night street, bar music behind the wall, Gaurav struts up 0-28, NOPE. 32, C'MON BRO... 44, NOT TONIGHT. 56, shoulders drop 66, trudges off 78-116, looks back 94, card 120
+    C(0, 'night', -22, d=4.2, fi=0.4, fo=1.0), C(0, 'city', -26, d=4.0, fi=0.4, fo=1.0), *[C(f, 'sub', -20, r=0.9) for f in range(0, 120, 18)], *[C(f, 'cajon', -22) for f in range(9, 120, 18)],
+    C(3, 'pop_in', -16), *steps(list(range(2, 28, 8)), g=-14),
+    C(30, 'whoosh_fast', -14), C(32, 'slap', -8), C(32, 'stop_tape', -12), word(32, -10), C(34, 'gasp', -16),
+    C(44, 'cloth', -16), word(44, -14), C(56, 'whoosh', -14), word(56, -11),
+    C(66, 'sting_soft', -14, d=1.4, fo=0.5), C(68, 'cloth', -18), *steps(list(range(80, 116, 11)), g=-16),
+    C(94, 'squeak', -20, r=0.7), C(100, 'wind_soft', -20, d=1.2, fo=0.5),
+    *joke_card(120),
+]
+CUES['joke-kickedout2-3d'] = [  # Kicked Out (thrown out): music thumps behind the shut door 0-10, WHAM 10 the door flies open and he's shoved out, stumbles 10-26, AND STAY OUT! 28, ONE MORE SONG? 38, SLAM 56, music muffled again, rain cloud 64 with drizzle, shuffles off 80-116, card 120
+    C(0, 'night', -24, d=4.2, fi=0.4, fo=1.0), *[C(f, 'sub', -16, r=0.9) for f in range(0, 10, 6)], *[C(f, 'cajon', -18) for f in range(3, 10, 6)],
+    C(10, 'door_slam', -3), C(10, 'boom_short', -9), word(10, -10), C(11, 'cheer', -18, d=1.4, fo=0.6),
+    *[C(f, 'sub', -10, r=0.9) for f in range(12, 56, 6)], *[C(f, 'cajon', -12) for f in range(15, 56, 6)],
+    *steps([13, 17, 21, 25], g=-10), C(12, 'gasp', -12), C(26, 'thud', -14),
+    C(28, 'whoosh', -12), word(28, -10), C(38, 'cloth', -16), word(38, -13),
+    C(48, 'stepa', -16), C(52, 'stepb', -16), C(56, 'door_slam', -2), C(56, 'boom', -10), word(56, -11),
+    *[C(f, 'sub', -22, r=0.9) for f in range(60, 120, 18)],
+    C(64, 'wind_soft', -16, d=0.8, fo=0.3), C(66, 'splash_small', -20, r=1.4), C(70, 'waves', -26, d=1.6, fi=0.3, fo=0.6), C(72, 'sting_soft', -14, d=1.4, fo=0.5),
+    *steps(list(range(82, 116, 12)), g=-17),
+    *joke_card(120),
+]
