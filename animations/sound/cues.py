@@ -992,3 +992,80 @@ CUES['joke-warhero-3d'] = [  # War Hero: the parade marches in 0-62, stop 62, th
     *[C(f, 'jump', -16) for f in (88, 98, 108)],
     *joke_card(120),
 ]
+
+# ---- alternate takes of the inside jokes (src/three/JokesAlt3D.tsx): same jokes, new sets and moves, so their own timing
+CUES['joke-iron-alt-3d'] = [  # The Iron, take two: front hall, HONK at the door 2, "one sec" 13, HONK HONK 28/33, lift 41, turn 46-62, hang 62, CRISP 70, one wrinkle 82, 9:58 90, press 99-108 (HONK 104), turn back 110-120, wink 121, card 128
+    C(0, 'clock', -15, d=4.2, fo=0.4), C(2, 'car_horn', -4), word(3),
+    C(6, 'steam', -16, d=1.0), C(12, 'whoosh_fast', -16), word(13, -14),
+    C(28, 'car_horn', -4), C(33, 'car_horn', -5, r=1.03), word(29),
+    C(41, 'cloth', -9), *steps([47, 51, 55, 59], g=-17), C(63, 'click', -10), C(64, 'cloth', -12),
+    C(70, 'sparkle', -9), word(71),
+    C(79, 'whoosh', -13), C(82, 'sting_reveal', -8), word(82, -14),
+    C(90, 'alarm', -9, d=1.0), word(90),
+    C(93, 'whoosh', -12), C(99, 'steam', -6, d=1.4, fo=0.5), C(100, 'sizzle', -14, d=0.8, fo=0.4),
+    C(104, 'car_horn', -3, d=0.8), word(105), C(112, 'car_horn', -5, d=0.5, r=1.04),
+    *steps([111, 114, 117, 120], g=-17), C(121, 'twinkle', -10),
+    *joke_card(128),
+]
+_karaoke = ([C(f, 'kick', -13) for f in range(0, 120, 16)] + [C(f + 8, 'cajon', -18) for f in range(0, 112, 16)]
+            + [C(f, 'pad', -24, d=1.0, fo=0.4) for f in (0, 32, 64)])
+CUES['joke-timesheet-alt-3d'] = [  # The Time Sheet, take two: karaoke stage, LA LA 2, BZZT 14, read 24 (!!!), thumbs 32-88 while singing, SEND 90, mic THUD 103, MADE IT 102, card 122
+    *_karaoke, C(0, 'bar', -24, d=3.4, fi=0.3, fo=1.0), word(2, -13),
+    C(14, 'phone_vibe', -4, d=0.7), C(15, 'notify', -8), word(14, -12), C(19, 'cloth', -14),
+    C(24, 'sting_reveal', -9), word(25, -10), C(26, 'gasp', -14),
+    *[C(f, 'tick', -16 - (i * 5 % 3), r=0.95 + (i * 0.11 % 0.2)) for i, f in enumerate(range(34, 89, 3))],
+    word(44, -14), word(56, -13), word(60, -15), word(72, -12), C(70, 'clock', -15, d=0.6),
+    C(90, 'click', -3), C(91, 'ding', -7), word(90, -10),
+    C(97, 'whoosh_fast', -14), C(103, 'thud', -4), C(105, 'bounce', -12), word(103, -11),
+    C(102, 'triad', -4), cheer(102, -7, d=2.2), word(103, -10),
+    *joke_card(122),
+]
+CUES['joke-crossing-alt-3d'] = [  # The Crossing, take two: frozen lake at dusk, crouch 8, shove 13, glide, wave 24, crk 80, the light clicks on 88, look back 89, terror 94-104, CRAAACK 100, card 120
+    C(0, 'wind_soft', -16, d=4.6, fi=0.4, fo=1.2), C(0, 'night', -24, d=4.0, fi=0.4, fo=1.0),
+    C(8, 'cloth', -15), C(13, 'whoosh', -12), C(14, 'scratch', -20, d=0.6),
+    C(14, 'freewheel', -22, d=2.2, fo=0.8), word(22, -13), C(26, 'swish', -18), word(52, -14),
+    C(80, 'glass_break', -14, r=0.6), C(80, 'sub', -12), word(81, -12),
+    C(88, 'switch', -6), C(88, 'bulb', -12), C(89, 'sting_reveal', -8),
+    C(94, 'gasp', -9), word(95, -10), word(97, -11), word(99, -12), C(96, 'heartbeat', -14, d=1.2),
+    C(100, 'glass_break', -7, r=0.5), C(100, 'rumble', -8, d=1.2, fo=0.6), word(100, -9),
+    *joke_card(120),
+]
+CUES['joke-bag-alt-3d'] = [  # The Bag, take two: kitchen at night, fridge hum, Dean walks in 4-30, Connor 18-46, the bag rises 50, Dylan runs 55, hop 66-74, FWOOMP 78-90, ZIIIIP 92-102, marker 104-112, card 120
+    C(0, 'night', -24, d=4.0, fi=0.3, fo=1.0), C(0, 'pad', -26, d=3.8, fi=0.4, fo=1.0), word(3, -12),
+    *steps([8, 15, 22, 29], g=-16), *steps([22, 29, 36, 43], g=-17),
+    C(32, 'pop_in', -10), C(48, 'pop_in', -10, r=1.1),
+    C(50, 'cloth', -12), C(51, 'squeak', -20),
+    *steps([56, 60, 64], g=-13), word(57, -12), C(66, 'jump', -9), C(74, 'land', -7), word(75, -12), C(78, 'pop_in', -10, r=1.2),
+    C(78, 'whoosh_heavy', -7), C(79, 'cloth', -8, d=0.8), word(80, -12),
+    C(92, 'zap', -16, d=0.3), C(92, 'swipe', -6, d=0.9), C(94, 'stop_tape', -14, d=0.6), word(92, -10), C(102, 'click', -5),
+    C(103, 'squeak', -12), C(104, 'pencil', -6, d=0.9), C(112, 'stamp', -9), word(113, -10),
+    *joke_card(120),
+]
+CUES['joke-satellite-alt-3d'] = [  # Satellite House, take two: snowy backyard, gotta head home 6, bounces 16/28/42/58, launch 62, space 70, porch 96
+    bed('wind_soft', -22, n=70), word(7, -12),
+    C(16, 'bounce', -8), word(17, -12), C(28, 'bounce', -6, r=0.9), word(29, -11), C(42, 'boing', -5), C(42, 'bounce', -6, r=0.8), word(43, -10),
+    C(56, 'squeak', -12, r=0.7), C(58, 'bounce', -4, r=0.7), C(62, 'rocket', -4, d=1.6, fo=0.6), C(62, 'whoosh_big', -4), word(63, -11),
+    C(70, 'space', -12, d=3.2, fi=0.3, fo=0.6), C(70, 'whoosh_out', -8),
+    C(96, 'land', -5), C(96, 'sting_soft', -10), C(100, 'bottle_clink', -8), word(104, -11),
+    *joke_card(122),
+]
+CUES['joke-mom-alt-3d'] = [  # Jake's Mom, take two: game on TV, chips, Mom walks in 24, click 43, JAAAAKE 48, POINTS 58, SUNDAY 66, GYM NOW 80, catch 91, runs 99, SLAM 117, TV on 127
+    C(0, 'cheer', -22, d=1.4, fo=0.4), C(6, 'paper_crumple', -12, d=0.4), word(8, -13), C(16, 'paper_crumple', -13, d=0.4, r=1.1),
+    *steps([26, 31, 36], g=-14), C(43, 'click', -4), C(43, 'power_down', -6),
+    C(48, 'braam', -8, d=1.4, fo=0.5), C(48, 'scratch', -6), word(49, -9), C(50, 'paper_crumple', -6, d=0.6),
+    word(58), word(66), word(80, -10), C(84, 'whoosh', -6), C(91, 'thud', -8), C(91, 'cloth', -8),
+    C(97, 'whoosh_fast', -5), *[C(f, 'stepa' if i % 2 == 0 else 'stepb', -8) for i, f in enumerate((100, 102, 104, 106, 108))],
+    C(104, 'door_slide', -10), C(104, 'wind', -14, d=0.8, fo=0.4), C(117, 'door_slam', -2), word(117, -10),
+    C(127, 'click', -6), C(127, 'switch', -10),
+    *joke_card(122),
+]
+_snowbrawl = [C(f, 'punch' if i % 2 == 0 else 'snowa', -6 - (i % 3), p=((i * 0.37) % 1.2) - 0.6) for i, f in enumerate((66, 69, 72, 75, 78, 81, 84, 87, 90, 93, 96))]
+CUES['joke-fight-alt-3d'] = [  # Dylan Starts Fights, take two: snowy hill, climb 4-26, plants flag TIED 30, OH IT'S ON 40, scoop, throw 54, SPLAT 57, snow brawl 64-100, STILL #1, flag 112
+    bed('wind_soft', -22, n=165), *steps([7, 14, 21], kind='snow', g=-12),
+    C(30, 'stamp', -6), C(30, 'snowb', -6), word(31, -10), C(32, 'sting_reveal', -10), word(40, -10),
+    C(44, 'snowa', -8), C(48, 'snowb', -9), C(54, 'whoosh_fast', -6), C(57, 'splash_small', -4), C(57, 'snowa', -3), word(57, -10),
+    C(61, 'whoosh_big', -6), C(64, 'powder', -8), *_snowbrawl, word(68, -11), word(78, -11), word(88, -11),
+    C(100, 'boing', -6), C(100, 'powder', -6), word(102, -10), C(102, 'whoosh_out', -8), C(110, 'thud', -6), C(110, 'snowb', -6),
+    C(112, 'stamp', -8),
+    *joke_card(122),
+]

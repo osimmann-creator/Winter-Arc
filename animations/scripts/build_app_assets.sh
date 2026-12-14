@@ -85,6 +85,13 @@ Retire3D:joke-retire-3d:3.0:0
 Signal3D:joke-signal-3d:3.0:0
 Spring3D:joke-spring-3d:3.0:0
 Volcano3D:joke-volcano-3d:3.0:0
+IronAlt3D:joke-iron-alt-3d:3.1:0
+TimesheetAlt3D:joke-timesheet-alt-3d:3.0:0
+CrossingAlt3D:joke-crossing-alt-3d:3.0:0
+BagAlt3D:joke-bag-alt-3d:3.0:0
+SatelliteAlt3D:joke-satellite-alt-3d:3.0:0
+MomAlt3D:joke-mom-alt-3d:3.0:0
+FightAlt3D:joke-fight-alt-3d:3.0:0
 GunShow:gym-2:2.3:0
 LegDay:gym-3:2.55:0
 Atlas:gym-4:2.4:0

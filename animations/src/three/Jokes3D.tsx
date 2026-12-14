@@ -46,6 +46,7 @@ import { signal } from './jokes/signal';
 import { spring } from './jokes/spring';
 import { volcano } from './jokes/volcano';
 import { makeClip } from './kit/stage';
+import { JOKES_ALT_3D, JOKE_ALT_COMPS } from './JokesAlt3D';
 
 // The inside jokes in 3D with the Blender Flexander (joke-<id>-3d), one
 // Remotion component per clip. Each keeps its cartoon clip's beats, words and
@@ -98,6 +99,7 @@ export const JOKES_3D: Record<string, React.FC<{ debug?: string }>> = {
   'joke-signal-3d': makeClip(signal),
   'joke-spring-3d': makeClip(spring),
   'joke-volcano-3d': makeClip(volcano),
+  ...JOKES_ALT_3D,
 };
 /** the composition id for each clip, e.g. Wanted3D */
 export const JOKE_COMPS: [string, string][] = [
@@ -147,6 +149,7 @@ export const JOKE_COMPS: [string, string][] = [
   ['Signal3D', 'joke-signal-3d'],
   ['Spring3D', 'joke-spring-3d'],
   ['Volcano3D', 'joke-volcano-3d'],
+  ...JOKE_ALT_COMPS,
 ];
 
 /** clips that run longer than the usual 165 frames */
