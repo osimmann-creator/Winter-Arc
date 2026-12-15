@@ -4,7 +4,7 @@ import { beastMode, beastModeBlender } from './clips/beastMode';
 import { boxJump, boxJumpBlender } from './clips/boxJump';
 import { gainsShake, gainsShakeBlender } from './clips/gainsShake';
 import { hammerTime, hammerTimeBlender } from './clips/hammerTime';
-import { gunShow, gunShowBlender } from './clips/gunShow';
+import { gunShow, gunShowBlender, gunShowRetro } from './clips/gunShow';
 import { legDay, legDayBlender } from './clips/legDay';
 import { mirrorCheck, mirrorCheckBlender } from './clips/mirrorCheck';
 import { raiseTheBar, raiseTheBarBlender } from './clips/raiseTheBar';
@@ -18,6 +18,8 @@ export const BeastModeBlender3D = makeClip(beastModeBlender);
 export const GunShow3D = makeClip(gunShow);
 /** Gun Show with the Blender Flexander */
 export const GunShowBlender3D = makeClip(gunShowBlender);
+/** Gun Show with the retro Flexander in the early-2000s console look */
+export const GunShowRetro3D = makeClip(gunShowRetro);
 export const LegDay3D = makeClip(legDay);
 export const LegDayBlender3D = makeClip(legDayBlender);
 export const MirrorCheck3D = makeClip(mirrorCheck);
@@ -42,6 +44,7 @@ export const CLIPS_3D: Record<string, React.FC<{ debug?: string }>> = {
   'gym-1-3d-blender': BeastModeBlender3D,
   'gym-2-3d': GunShow3D,
   'gym-2-3d-blender': GunShowBlender3D,
+  'gym-2-3d-retro': GunShowRetro3D,
   'gym-3-3d': LegDay3D,
   'gym-3-3d-blender': LegDayBlender3D,
   'gym-4-3d': AtlasMode3D,

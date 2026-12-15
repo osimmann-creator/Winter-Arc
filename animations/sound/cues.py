@@ -844,3 +844,6 @@ for _m in ('osim', 'amaan', 'ayaad', 'connor', 'dean', 'dylan', 'gaurav', 'jake'
 # the Blender-Flexander versions of the gym clips keep their cartoon versions' timing, so they share its sound
 for _n in (1, 3, 4, 5, 6, 7, 8, 9, 10):
     CUES['gym-%d-3d-blender' % _n] = CUES['gym-%d-3d' % _n]
+
+# the retro (old-console look) Gun Show keeps the 3D version's timing, so it shares its sound
+CUES['gym-2-3d-retro'] = CUES['gym-2-3d']

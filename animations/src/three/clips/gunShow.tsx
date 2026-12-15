@@ -171,3 +171,11 @@ export const gunShowBlender: ClipDef<Props> = {
   camera: { ...gunShow.camera, keys: { ...gunShow.camera.keys, y: higher(gunShow.camera.keys.y), ty: higher(gunShow.camera.keys.ty) } },
   Props: BlenderBells,
 };
+
+// The same clip with the retro Flexander in the old-console look (blender/retro.ts).
+export const gunShowRetro: ClipDef<Props> = {
+  ...gunShowBlender,
+  id: 'gym-2-3d-retro',
+  character: 'retro',
+  look: 'retro',
+};
