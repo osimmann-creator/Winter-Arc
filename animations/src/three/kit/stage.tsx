@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { SFX_FONT, SIGN_FONT, TITLE_FONT } from '../../fonts';
 import { BlenderRig, RigView, faceMorphs, loadBlenderRig } from '../blender/rig';
 import { RETRO, loadRetroRig, retroLook } from '../blender/retro';
-import { HallLights, TempleHall, templeBeams, templeMotes } from '../sets/TempleHall';
+import { HallLights, SUN_DIR, TempleHall, templeBeams, templeMotes } from '../sets/TempleHall';
 import { WinterGym, WinterLights, winterAir } from '../sets/WinterGym';
 import { AirDef, Atmosphere, Burst, Glint } from './Atmosphere';
 import { Cam, CamDef, CameraRig, cameraAt } from './camera';
@@ -113,6 +113,44 @@ const RetroWorld: React.FC<{ set: SetName }> = ({ set }) => {
   return null;
 };
 
+/**
+ * The retro look's lighting: dim and soft. A low warm key from the sun's side
+ * gives the body and set their shape and a faint stepped shadow, a soft sky and
+ * floor fill and an even base keep the dark side from going black. Nothing here
+ * glows or brightens the frame; the colour table sets how bright it ends up.
+ */
+const RetroLights: React.FC = () => {
+  const scene = useThree((s) => s.scene);
+  const key = useMemo(() => {
+    const l = new THREE.DirectionalLight('#FFD3A6', RETRO.light.key);
+    l.position.copy(SUN_DIR.clone().multiplyScalar(-22));
+    l.castShadow = true;
+    const c = l.shadow.camera as THREE.OrthographicCamera;
+    c.left = -11;
+    c.right = 11;
+    c.top = 11;
+    c.bottom = -11;
+    c.near = 4;
+    c.far = 48;
+    l.shadow.bias = -0.0005;
+    l.shadow.normalBias = 0.07;
+    return l;
+  }, []);
+  useLayoutEffect(() => {
+    scene.add(key.target);
+    return () => {
+      scene.remove(key.target);
+    };
+  }, [scene, key]);
+  return (
+    <>
+      <primitive object={key} />
+      <hemisphereLight args={['#F2CDB8', '#8A5A44', RETRO.light.fill]} />
+      <ambientLight intensity={RETRO.light.base} color="#FFFFFF" />
+    </>
+  );
+};
+
 /** Pose the Blender Flexander for output frame f, running his skirt over the second before it so every frame comes out the same. */
 function poseBlender<P>(rig: BlenderRig, def: ClipDef<P>, f: number, st: ClipState<P>, pose: Pose) {
   const at = (ff: number) => {
@@ -201,8 +239,7 @@ function World<P>({ def, f, debug, rig }: { def: ClipDef<P>; f: number; debug: s
     <>
       {retro && <RetroWorld set={def.set} />}
       <CameraRig cam={cam} />
-      {/* the retro look has no lights at all: one even, flat light so every surface shows its own colour */}
-      {retro && <ambientLight intensity={RETRO.flatLight} color="#FFFFFF" />}
+      {retro && <RetroLights />}
       {def.set === 'winter' ? (
         <>
           {!retro && <WinterLights boost={fx.sun} f={f} />}
@@ -356,7 +393,7 @@ export function makeClip<P>(def: ClipDef<P>): React.FC<{ debug?: string }> {
     return (
       <AbsoluteFill style={{ background: '#1A0F12' }}>
         {ready && (
-          <ThreeCanvas width={width} height={height} flat shadows={retro ? false : 'percentage'} dpr={retro ? RETRO.dpr : 1} gl={{ antialias: false, stencil: false, powerPreference: 'high-performance' }} camera={{ fov: 36, near: 0.05, far: 80, position: [0, 1, 4] }}>
+          <ThreeCanvas width={width} height={height} flat shadows={retro ? 'basic' : 'percentage'} dpr={retro ? RETRO.dpr : 1} gl={{ antialias: false, stencil: false, powerPreference: 'high-performance' }} camera={{ fov: 36, near: 0.05, far: 80, position: [0, 1, 4] }}>
             <World def={def} f={frame} debug={debug} rig={rig} />
           </ThreeCanvas>
         )}
