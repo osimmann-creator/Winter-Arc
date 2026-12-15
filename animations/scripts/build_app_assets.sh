@@ -15,7 +15,8 @@ R="npx remotion"
 mkdir -p out/videos out/frames "$APP/celebrations" "$APP/intro" "$APP/mascot" "$APP/icons" "$APP/demo"
 
 # composition : app video id : poster time (s) : sample-feed photo? (1 = yes)
-# (Scared3D ... Groundhog3D are the inside jokes in 3D with the Blender Flexander: src/three/Jokes3D.tsx)
+# (Scared3D ... Groundhog3D are the inside jokes in 3D with the Blender Flexander: src/three/Jokes3D.tsx;
+#  SpeedDemon3D and on are the activity clips in 3D with him: src/three/Activity3D.tsx)
 MAP="
 Gym:gym-1:3.8:1
 Gym3D:gym-1-3d:3.8:0
@@ -88,6 +89,7 @@ Volcano3D:joke-volcano-3d:3.0:0
 Mayo3D:joke-mayo-3d:2.8:0
 KickedOut3D:joke-kickedout-3d:2.0:0
 KickedOut23D:joke-kickedout2-3d:2.3:0
+SpeedDemon3D:run-1-3d:2.2:0
 GunShow:gym-2:2.3:0
 LegDay:gym-3:2.55:0
 Atlas:gym-4:2.4:0

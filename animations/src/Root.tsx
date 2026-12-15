@@ -2,6 +2,7 @@ import './fonts';
 import { Composition, Folder, Still } from 'remotion';
 import { FULL_H } from './fx/Stage';
 import { JOKES_3D, JOKE_COMPS, JOKE_FRAMES, JokePreview3D } from './three/Jokes3D';
+import { ACTIVITY_3D, ACTIVITY_COMPS, ACTIVITY_FRAMES, ActivityPreview3D } from './three/Activity3D';
 import { BikeSprintScene } from './scenes/BikeSprint';
 import { BikeSendItScene } from './scenes/BikeSendIt';
 import { BikeKOMScene } from './scenes/BikeKOM';
@@ -85,6 +86,12 @@ export const RemotionRoot: React.FC = () => {
         <Composition id="JokePreview3D" component={JokePreview3D} durationInFrames={165} fps={30} width={540} height={1174} defaultProps={{ clip: 'joke-wanted-3d' }} />
         {JOKE_COMPS.map(([id, clip]) => (
           <Composition key={id} id={id} component={JOKES_3D[clip]} durationInFrames={JOKE_FRAMES[clip] ?? 165} fps={30} width={1080} height={FULL_H} />
+        ))}
+      </Folder>
+      <Folder name="Activity3D">
+        <Composition id="ActivityPreview3D" component={ActivityPreview3D} durationInFrames={135} fps={30} width={540} height={1174} defaultProps={{ clip: 'run-1-3d' }} />
+        {ACTIVITY_COMPS.map(([id, clip]) => (
+          <Composition key={id} id={id} component={ACTIVITY_3D[clip]} durationInFrames={ACTIVITY_FRAMES[clip] ?? 135} fps={30} width={1080} height={FULL_H} />
         ))}
       </Folder>
       <Folder name="Celebrations">

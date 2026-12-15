@@ -1023,3 +1023,7 @@ CUES['joke-kickedout2-3d'] = [  # Kicked Out (thrown out): music thumps behind t
     *steps(list(range(82, 116, 12)), g=-17),
     *joke_card(120),
 ]
+
+# the activity clips in 3D with the Blender Flexander (Activity3D) keep their cartoon clips' beats and footfalls, so they share its sound
+for _id in ('run-1',):
+    CUES['%s-3d' % _id] = CUES[_id]
