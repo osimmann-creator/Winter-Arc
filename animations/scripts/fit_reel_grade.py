@@ -69,6 +69,8 @@ def main():
     ap.add_argument('--size', type=int, default=33)
     ap.add_argument('--identity', action='store_true')
     ap.add_argument('--tame', type=float, default=0.8, help='how much to mute colours outside the warm band (0-1)')
+    ap.add_argument('--dark', type=float, default=1.0, help='scale the reference lightness by this (below 1 is darker)')
+    ap.add_argument('--mono', type=float, default=1.0, help='scale the reference colour spread and strength by this (below 1 is more monotone)')
     a = ap.parse_args()
     if a.identity:
         write_lut(a.size, grid(a.size), 'Identity table.')
@@ -76,10 +78,11 @@ def main():
     ref = rgb2lab(pixels(a.ref, 5))
     out = rgb2lab(pixels(a.render, 5))
     q = np.linspace(0, 100, 101)
-    src_q, dst_q = np.percentile(out[:, 0], q), np.percentile(ref[:, 0], q)
+    src_q, dst_q = np.percentile(out[:, 0], q), np.percentile(ref[:, 0], q) * a.dark
     src_q = np.maximum.accumulate(src_q + np.arange(101) * 1e-6)
     mu_o, sd_o = out[:, 1:].mean(0), out[:, 1:].std(0)
-    mu_r, sd_r = ref[:, 1:].mean(0), ref[:, 1:].std(0)
+    mu_r, sd_r = ref[:, 1:].mean(0), ref[:, 1:].std(0) * a.mono
+    mu_r = mu_r * (0.5 + 0.5 * a.mono)
 
     def correct(rgb):
         lab = rgb2lab(rgb)
@@ -95,7 +98,7 @@ def main():
     new = correct(lut.reshape(-1, 3)).reshape(lut.shape)
     write_lut(n, new, f'Fitted to {len(glob.glob(os.path.join(a.ref, "*")))} reference frames.')
     print('render  L mean %.1f  a %.1f  b %.1f' % (out[:, 0].mean(), *mu_o))
-    print('target  L mean %.1f  a %.1f  b %.1f' % (ref[:, 0].mean(), *mu_r))
+    print('target  L mean %.1f  a %.1f  b %.1f' % (ref[:, 0].mean() * a.dark, *mu_r))
 
 if __name__ == '__main__':
     main()

@@ -30,6 +30,8 @@ export const RETRO = {
   faceKeep: 0.55,
   /** how far the upper lids always sit down (0-1): a heavy-lidded look instead of a wide stare */
   lidRest: 0.32,
+  /** strength of the one even light the retro look uses in place of the set's lights */
+  flatLight: 1.0,
   /** colour levels per channel (old consoles had 5-6 bits) */
   levels: 48,
 };
@@ -215,7 +217,8 @@ function shadeInto(c: HTMLCanvasElement, normal: CanvasImageSource) {
     const nx = nd[i] / 127.5 - 1, ny = nd[i + 1] / 127.5 - 1, nz = nd[i + 2] / 127.5 - 1;
     const flat = Math.max(0, nz) / Math.max(1e-3, Math.hypot(nx, ny, nz));
     // a fixed light from above-left in the texture's own space adds painted highlights
-    const k = Math.min(1.15, 0.42 + 0.58 * Math.pow(flat, 2.2) + 0.12 * (ny - nx * 0.5));
+    // with no lights in the scene this painted shading is all the form the body has, so it is laid on firmly
+    const k = Math.min(1.15, 0.3 + 0.7 * Math.pow(flat, 3) + 0.16 * (ny - nx * 0.5));
     d[i] *= k;
     d[i + 1] *= k;
     d[i + 2] *= k;
@@ -384,6 +387,12 @@ export function retroLook(scene: THREE.Object3D) {
       }
       if (m.isMeshStandardMaterial && !m.flatShading) {
         m.flatShading = true;
+        changed = true;
+      }
+      // with no lights or reflections, metal would go black: everything is plain painted colour
+      if (m.isMeshStandardMaterial && m.metalness > 0) {
+        m.metalness = 0;
+        m.roughness = 1;
         changed = true;
       }
       if (changed) m.needsUpdate = true;

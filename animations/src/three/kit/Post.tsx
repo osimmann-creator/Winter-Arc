@@ -71,9 +71,14 @@ export const Post: React.FC<{ overlay: { scene: THREE.Scene; camera: THREE.Camer
     const grade = new BrightnessContrastEffect({ brightness: 0, contrast: 0.06 });
     const sat = new HueSaturationEffect({ saturation: 0.1 });
     const tone = new ToneMappingEffect({ mode: ToneMappingMode.ACES_FILMIC });
-    composer.addPass(new EffectPass(camera, bloomFx, ca, vignette));
-    composer.addPass(new EffectPass(camera, tone, grade, sat));
-    if (retro) composer.addPass(new EffectPass(camera, new RetroEffect(retro.levels)));
+    if (retro) {
+      // the retro look is unlit and flat: no glow, no darkened corners, just the measured colour table
+      composer.addPass(new EffectPass(camera, tone));
+      composer.addPass(new EffectPass(camera, new RetroEffect(retro.levels)));
+    } else {
+      composer.addPass(new EffectPass(camera, bloomFx, ca, vignette));
+      composer.addPass(new EffectPass(camera, tone, grade, sat));
+    }
     return { composer, bloomFx, ca, tone };
   }, [gl, scene, camera, overlay, retro]);
   useLayoutEffect(() => {

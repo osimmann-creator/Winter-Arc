@@ -151,10 +151,10 @@ function World<P>({ def, f, debug, rig }: { def: ClipDef<P>; f: number; debug: s
   const air = useRef<THREE.Group>(null);
   const things = useRef<THREE.Group>(null);
   const hide = useMemo(() => [character, air, things], []);
-  // the retro look keeps faint light shafts and drops the soft floating dust (too clean for it)
+  // the retro look is unlit: no light shafts and no floating dust
   const airDef = useMemo(() => {
     const a = AIR[def.set]();
-    return def.look === 'retro' ? { ...a, motes: [], beams: a.beams.map((b) => ({ ...b, k: b.k * 0.3 })) } : a;
+    return def.look === 'retro' ? { ...a, motes: [], beams: [] } : a;
   }, [def.set, def.look]);
   const envAt = useMemo(() => (def.set === 'winter' ? new THREE.Vector3(0, 1.6, 1.4) : new THREE.Vector3(0, 1.6, 1.2)), [def.set]);
   // the retro look drops the chalk and dust puffs: soft glowing clouds read as too modern for it
@@ -201,22 +201,24 @@ function World<P>({ def, f, debug, rig }: { def: ClipDef<P>; f: number; debug: s
     <>
       {retro && <RetroWorld set={def.set} />}
       <CameraRig cam={cam} />
+      {/* the retro look has no lights at all: one even, flat light so every surface shows its own colour */}
+      {retro && <ambientLight intensity={RETRO.flatLight} color="#FFFFFF" />}
       {def.set === 'winter' ? (
         <>
-          <WinterLights boost={fx.sun} f={f} />
+          {!retro && <WinterLights boost={fx.sun} f={f} />}
           <WinterGym debug={debug} f={f} />
         </>
       ) : (
         <>
-          <HallLights boost={fx.sun} night={night} f={f} />
+          {!retro && <HallLights boost={fx.sun} night={night} f={f} />}
           <TempleHall debug={debug} night={night} f={f} />
         </>
       )}
-      <EnvCapture hide={hide} overlay={overlay.scene} at={envAt} />
+      {!retro && <EnvCapture hide={hide} overlay={overlay.scene} at={envAt} />}
       <group ref={character}>{rig ? <primitive object={rig.root} /> : <Flexander pose={pose} />}</group>
       <group ref={things}>{Props && <Props shot={shot} pose={pose} props={st.props} rig={rigView} />}</group>
       <group ref={air} visible={!debug.includes('noair')}>
-        <Atmosphere f={f} t={t} height={size.height} sunBoost={fx.sun} camPos={cam.pos} air={airDef} bursts={bursts.map((b) => b.burst)} origins={origins} glints={def.glints?.(shot, pose, st.props) ?? []} />
+        <Atmosphere f={f} t={t} height={size.height} sunBoost={fx.sun} camPos={cam.pos} air={airDef} bursts={bursts.map((b) => b.burst)} origins={origins} glints={retro ? [] : (def.glints?.(shot, pose, st.props) ?? [])} />
       </group>
       {Overlay && <Overlay shot={shot} scene={overlay.scene} world={{ scene: worldScene, gl }} />}
       {retro ? null : def.card.kind === 'plaque' ? (
@@ -224,7 +226,7 @@ function World<P>({ def, f, debug, rig }: { def: ClipDef<P>; f: number; debug: s
       ) : (
         <RibbonCardOverlay f={f} start={def.card.start} title={def.card.title} pts={def.card.pts} color={def.card.color} dark={def.card.dark} scene={overlay.scene} />
       )}
-      <Post overlay={overlay} bloom={retro ? fx.bloom * 0.2 : fx.bloom} aberration={retro ? 0 : fx.aberration} exposure={fx.exposure} retro={retro ? RETRO : undefined} />
+      <Post overlay={overlay} bloom={retro ? 0 : fx.bloom} aberration={retro ? 0 : fx.aberration} exposure={fx.exposure} retro={retro ? RETRO : undefined} />
     </>
   );
 }
@@ -354,7 +356,7 @@ export function makeClip<P>(def: ClipDef<P>): React.FC<{ debug?: string }> {
     return (
       <AbsoluteFill style={{ background: '#1A0F12' }}>
         {ready && (
-          <ThreeCanvas width={width} height={height} flat shadows={retro ? 'basic' : 'percentage'} dpr={retro ? RETRO.dpr : 1} gl={{ antialias: false, stencil: false, powerPreference: 'high-performance' }} camera={{ fov: 36, near: 0.05, far: 80, position: [0, 1, 4] }}>
+          <ThreeCanvas width={width} height={height} flat shadows={retro ? false : 'percentage'} dpr={retro ? RETRO.dpr : 1} gl={{ antialias: false, stencil: false, powerPreference: 'high-performance' }} camera={{ fov: 36, near: 0.05, far: 80, position: [0, 1, 4] }}>
             <World def={def} f={frame} debug={debug} rig={rig} />
           </ThreeCanvas>
         )}
