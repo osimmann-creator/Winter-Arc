@@ -26,6 +26,10 @@ export const RETRO = {
   dpr: 1 / 2,
   /** shadow map size: small, so shadow edges come out stair-stepped */
   shadowMap: 512,
+  /** fraction of the face's triangles kept (the rest of the body keeps far fewer) */
+  faceKeep: 0.55,
+  /** how far the upper lids always sit down (0-1): a heavy-lidded look instead of a wide stare */
+  lidRest: 0.32,
   /** colour levels per channel (old consoles had 5-6 bits) */
   levels: 48,
 };
@@ -45,10 +49,13 @@ const KEEP: [RegExp, number][] = [
 
 /** biggest side, in pixels, each texture is cut down to (by image name) */
 const TEX_PX: [RegExp, number][] = [
-  [/skin_basecolor/, 128],
-  [/hair/, 64],
-  [/eye/, 32],
-  [/lashes/, 32],
+  // about as fine as the reference's skin: blocks roughly a twentieth of the face wide
+  [/skin_basecolor/, 256],
+  // the brows are hair cards too: enough detail that they keep their shape
+  [/hair/, 256],
+  // the eyes keep enough detail to read as eyes (lids, iris, a catchlight), like the reference's faces
+  [/eye/, 256],
+  [/lashes/, 128],
   [/sash|skirt/, 64],
   [/teeth|tongue/, 32],
 ];
@@ -61,6 +68,13 @@ const FACETED = /Body|Sash|Belt|Cuff|Laurel|Strap|Sole|Buckle|Brooch|Teeth/;
 
 const keepOf = (name: string) => KEEP.find(([re]) => re.test(name))?.[1] ?? 0.25;
 const pxOf = (name: string) => TEX_PX.find(([re]) => re.test(name))?.[1] ?? 64;
+
+function smooth(t: THREE.Texture | null | undefined) {
+  if (!t) return;
+  t.magFilter = THREE.LinearFilter;
+  t.minFilter = THREE.LinearFilter;
+  t.needsUpdate = true;
+}
 
 /** Cut a mesh's triangle list down to `keep` of it. Vertices are left alone. */
 function lowPoly(mesh: THREE.Mesh, keep: number) {
@@ -75,9 +89,30 @@ function lowPoly(mesh: THREE.Mesh, keep: number) {
     positions[i * 3 + 2] = pos.getZ(i);
   }
   const src = new Uint32Array(g.index.array);
-  const target = Math.max(3, Math.floor((src.length / 3) * keep) * 3);
   // seams (UV and material borders) are held in place so no cracks open up
-  const [out] = MeshoptSimplifier.simplify(src, positions, 3, target, 0.05, ['LockBorder']);
+  const cut = (idx: Uint32Array, k: number) => MeshoptSimplifier.simplify(idx, positions, 3, Math.max(3, Math.floor((idx.length / 3) * k) * 3), 0.05, ['LockBorder'])[0];
+  let out: Uint32Array;
+  const sk0 = mesh as THREE.SkinnedMesh;
+  if (sk0.isSkinnedMesh && /Body/.test(mesh.name)) {
+    // the face (around the eyes, nose and mouth) is cut far less than the rest,
+    // so the eye openings keep their shape, like the reference's faces
+    const face = new Set(sk0.skeleton.bones.map((b, i) => (/head|eye|jaw/i.test(b.name) ? i : -1)).filter((i) => i >= 0));
+    const si = g.attributes.skinIndex, sw = g.attributes.skinWeight;
+    const onFace = (v: number) => {
+      let w = 0;
+      for (let c = 0; c < 4; c++) if (face.has(si.getComponent(v, c))) w += sw.getComponent(v, c);
+      return w > 0.5;
+    };
+    const a: number[] = [], b: number[] = [];
+    for (let t = 0; t < src.length; t += 3) {
+      const tri = [src[t], src[t + 1], src[t + 2]];
+      (tri.every(onFace) ? a : b).push(...tri);
+    }
+    const fa = cut(new Uint32Array(a), RETRO.faceKeep), fb = cut(new Uint32Array(b), keep);
+    out = new Uint32Array(fa.length + fb.length);
+    out.set(fa);
+    out.set(fb, fa.length);
+  } else out = cut(src, keep);
   g.setIndex(new THREE.BufferAttribute(out, 1));
   g.userData.retroTris = [src.length / 3, out.length / 3];
   // faceted: every triangle gets its own flat normal. (flatShading in the
@@ -108,7 +143,10 @@ function lowPoly(mesh: THREE.Mesh, keep: number) {
 
 /** A texture shrunk to `px`, its colours cut to a few levels, drawn with hard pixels. */
 const crunched = new WeakMap<THREE.Texture, THREE.Texture>();
+/** textures this file already made, so a later pass over the scene leaves them at their size */
+const crunchedOut = new WeakSet<THREE.Texture>();
 export function crunchTexture(tex: THREE.Texture, px: number, bake?: THREE.Texture | null): THREE.Texture {
+  if (crunchedOut.has(tex)) return tex;
   const had = crunched.get(tex);
   if (had) return had;
   const img = tex.image as (CanvasImageSource & { width: number; height: number }) | undefined;
@@ -150,6 +188,7 @@ export function crunchTexture(tex: THREE.Texture, px: number, bake?: THREE.Textu
   t.generateMipmaps = false;
   t.anisotropy = 1;
   crunched.set(tex, t);
+  crunchedOut.add(t);
   return t;
 }
 
@@ -247,11 +286,17 @@ function retroMaterial(m: Std): THREE.Material {
       // a touch of tan, like the sun-baked skin of old-console characters
       return new THREE.MeshPhongMaterial({ ...base, color: new THREE.Color(0.95, 0.83, 0.72), specular: new THREE.Color(0x2a221c), shininess: 14 });
     case 'Flexander_Hair':
+      // smooth, so the brows' cut-out edges follow their arch instead of a stepped band
+      smooth(base.map);
       return new THREE.MeshPhongMaterial({ ...base, alphaTest: 0.5, side: THREE.DoubleSide, specular: new THREE.Color(0x111111) });
     case 'Flexander_Lashes':
-      return new THREE.MeshPhongMaterial({ ...base, alphaTest: 0.4, side: THREE.DoubleSide });
+      // blended, not cut out: a cut-out at this size breaks into specks around the eye
+      smooth(base.map);
+      return new THREE.MeshPhongMaterial({ ...base, transparent: true, depthWrite: false, side: THREE.DoubleSide, color: new THREE.Color(0.35, 0.3, 0.26) });
     case 'Flexander_Eye':
-      return new THREE.MeshPhongMaterial({ ...base, specular: new THREE.Color(0x555555), shininess: 40 });
+      // the eye keeps a smooth texture so the iris and lids read cleanly, like the reference's faces
+      smooth(base.map);
+      return new THREE.MeshPhongMaterial({ ...base, specular: new THREE.Color(0x333333), shininess: 30, color: new THREE.Color(0.86, 0.8, 0.74) });
     case 'Flexander_Leather':
       return new THREE.MeshPhongMaterial({ ...base, shininess: 12, specular: new THREE.Color(0x222222) });
     default:
@@ -296,7 +341,12 @@ export async function loadRetroFlexander(url: string): Promise<Flexander> {
 
 let loading: Promise<BlenderRig> | null = null;
 /** The retro Flexander as a BlenderRig (the same interface the clips pose). */
-export const loadRetroRig = (url: string) => (loading ??= loadRetroFlexander(url).then((f) => new BlenderRig(f)));
+export const loadRetroRig = (url: string) =>
+  (loading ??= loadRetroFlexander(url).then((f) => {
+    const rig = new BlenderRig(f);
+    rig.lidRest = RETRO.lidRest;
+    return rig;
+  }));
 
 /**
  * Give everything else in a scene the same treatment: textures shrunk and

@@ -78,6 +78,8 @@ export type RigView = { sockets: { L: Socket; R: Socket }; samples: Map<number, 
 export class BlenderRig {
   flex: Flexander;
   root: THREE.Group;
+  /** lowest the upper lids sit (0 = wide open). The retro character keeps them a little heavy, like the reference's faces. */
+  lidRest = 0;
   private bones: Record<string, THREE.Bone>;
   private rest: Record<string, Rest> = {};
   private world = new Map<string, THREE.Quaternion>();
@@ -224,7 +226,7 @@ export class BlenderRig {
     // eyes turn in the head: rest(head)^-1 * gaze * rest(eye)
     const gaze = Qe(b.face.gaze[1], b.face.gaze[0], 0);
     for (const e of this.flex.eyes) e.quaternion.copy(R.head.q.clone().invert().multiply(gaze).multiply(R[e.name].q));
-    for (const [n, w] of Object.entries(morphs)) this.flex.setMorph(n, w);
+    for (const [n, w] of Object.entries(morphs)) this.flex.setMorph(n, n === 'BlinkL' || n === 'BlinkR' ? Math.max(w, this.lidRest) : w);
     this.root.updateMatrixWorld(true);
   }
 
