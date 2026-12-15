@@ -3,7 +3,7 @@ import { ThreeCanvas } from '@remotion/three';
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { AbsoluteFill, cancelRender, continueRender, delayRender, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
 import * as THREE from 'three';
-import { SFX_FONT, TITLE_FONT } from '../../fonts';
+import { SFX_FONT, SIGN_FONT, TITLE_FONT } from '../../fonts';
 import { BlenderRig, RigView, faceMorphs, loadBlenderRig } from '../blender/rig';
 import { RETRO, loadRetroRig, retroLook } from '../blender/retro';
 import { HallLights, TempleHall, templeBeams, templeMotes } from '../sets/TempleHall';
@@ -98,7 +98,8 @@ const EnvCapture: React.FC<{ hide: React.RefObject<THREE.Object3D | null>[]; ove
 };
 
 /** The retro look on the world: distance fog in the set's haze colour, and every set texture, material and shadow made cheap (see blender/retro.ts). */
-const FOG: Record<SetName, [string, number, number]> = { temple: ['#6E5240', 3.5, 15], templeNight: ['#1C2038', 3.5, 14], winter: ['#9AA6B4', 4, 16] };
+// a light haze far off only: the reference look is clear and warm, not foggy
+const FOG: Record<SetName, [string, number, number]> = { temple: ['#5A3E28', 7, 30], templeNight: ['#1C2038', 6, 26], winter: ['#8E98A2', 7, 30] };
 const RetroWorld: React.FC<{ set: SetName }> = ({ set }) => {
   const scene = useThree((s) => s.scene);
   useLayoutEffect(() => {
@@ -150,8 +151,11 @@ function World<P>({ def, f, debug, rig }: { def: ClipDef<P>; f: number; debug: s
   const air = useRef<THREE.Group>(null);
   const things = useRef<THREE.Group>(null);
   const hide = useMemo(() => [character, air, things], []);
-  // the retro look keeps the light shafts but drops the soft floating dust (too clean for it)
-  const airDef = useMemo(() => (def.look === 'retro' ? { ...AIR[def.set](), motes: [] } : AIR[def.set]()), [def.set, def.look]);
+  // the retro look keeps faint light shafts and drops the soft floating dust (too clean for it)
+  const airDef = useMemo(() => {
+    const a = AIR[def.set]();
+    return def.look === 'retro' ? { ...a, motes: [], beams: a.beams.map((b) => ({ ...b, k: b.k * 0.3 })) } : a;
+  }, [def.set, def.look]);
   const envAt = useMemo(() => (def.set === 'winter' ? new THREE.Vector3(0, 1.6, 1.4) : new THREE.Vector3(0, 1.6, 1.2)), [def.set]);
   // the retro look drops the chalk and dust puffs: soft glowing clouds read as too modern for it
   const bursts = useMemo(() => (def.look === 'retro' ? [] : (def.bursts ?? [])), [def]);
@@ -220,21 +224,22 @@ function World<P>({ def, f, debug, rig }: { def: ClipDef<P>; f: number; debug: s
       ) : (
         <RibbonCardOverlay f={f} start={def.card.start} title={def.card.title} pts={def.card.pts} color={def.card.color} dark={def.card.dark} scene={overlay.scene} />
       )}
-      <Post overlay={overlay} bloom={retro ? fx.bloom * 0.45 : fx.bloom} aberration={retro ? 0 : fx.aberration} exposure={fx.exposure} retro={retro ? RETRO : undefined} />
+      <Post overlay={overlay} bloom={retro ? fx.bloom * 0.2 : fx.bloom} aberration={retro ? 0 : fx.aberration} exposure={fx.exposure} retro={retro ? RETRO : undefined} />
     </>
   );
 }
 
 /**
- * The retro look's end card: the title in chunky yellow pixel letters with a
- * hard black outline, the points under it in white. The letters are drawn
- * tiny with no smoothing and blown up with hard pixels, so they come out
- * blocky like old on-screen text.
+ * The retro look's end card, made like the hand-made signs on a grocery
+ * counter: a warm off-white paper card with the title in heavy black capitals,
+ * hung slightly crooked, and a yellow price tag slapped on its corner with the
+ * points in black. It is drawn at a third of the output size and blown up with
+ * hard pixels, so it reads like a low-res texture in an old game.
  */
 const RetroCard: React.FC<{ f: number; start: number; title: string; pts?: string }> = ({ f, start, title, pts }) => {
   const ref = useRef<HTMLCanvasElement>(null);
-  const W = 120;
-  const H = 261;
+  const W = 360;
+  const H = 783;
   useLayoutEffect(() => {
     const c = ref.current;
     if (!c) return;
@@ -242,23 +247,86 @@ const RetroCard: React.FC<{ f: number; start: number; title: string; pts?: strin
     ctx.clearRect(0, 0, W, H);
     const t = f - start;
     if (t < 0) return;
-    // pops in a size too big, then settles (whole pixel sizes, so it steps)
-    const size = t < 2 ? 21 : t < 4 ? 19 : 17;
-    const line = (text: string, px: number, y: number, fill: string) => {
-      ctx.font = `${px}px "${TITLE_FONT}"`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillStyle = '#000';
-      for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1], [0, 2], [1, 2], [-1, 2]]) ctx.fillText(text, W / 2 + dx, y + dy);
-      ctx.fillStyle = fill;
-      ctx.fillText(text, W / 2, y);
+    const r = (n: number) => {
+      const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+      return x - Math.floor(x);
     };
-    line(title, size, 46, '#FFD93A');
-    if (pts && t >= 5) line(`${pts} PTS`, 11, 64, '#F4F1E6');
-    // thresholded alpha: no soft edges anywhere
-    const img = ctx.getImageData(0, 0, W, H);
-    for (let i = 3; i < img.data.length; i += 4) img.data[i] = img.data[i] > 110 ? 255 : 0;
-    ctx.putImageData(img, 0, 0);
+    // the card drops in from above, overshoots and swings to rest a little crooked
+    const drop = Math.min(1, t / 6);
+    const ease = 1 - Math.pow(1 - drop, 3);
+    const swing = t < 6 ? 0 : Math.exp(-(t - 6) / 5) * Math.sin((t - 6) * 0.9) * 0.06;
+    const cx = W / 2;
+    const cy = -120 + (150 + 120) * ease + (t >= 6 && t < 9 ? 4 - (t - 6) * 1.3 : 0);
+    const ang = -0.045 + swing;
+    const cw = 290;
+    const ch = 104;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(ang);
+    // shadow on the wall behind it
+    ctx.fillStyle = 'rgba(30,14,4,0.45)';
+    ctx.fillRect(-cw / 2 + 6, -ch / 2 + 8, cw, ch);
+    // paper, a bit grubby: a warm fill, darker toward the edges, specks
+    ctx.fillStyle = '#E6DCC4';
+    ctx.fillRect(-cw / 2, -ch / 2, cw, ch);
+    const edge = ctx.createRadialGradient(0, 0, ch * 0.3, 0, 0, cw * 0.62);
+    edge.addColorStop(0, 'rgba(120,90,50,0)');
+    edge.addColorStop(1, 'rgba(120,90,50,0.28)');
+    ctx.fillStyle = edge;
+    ctx.fillRect(-cw / 2, -ch / 2, cw, ch);
+    for (let i = 0; i < 90; i++) {
+      ctx.fillStyle = `rgba(90,70,40,${0.05 + r(i) * 0.1})`;
+      ctx.fillRect(-cw / 2 + r(i + 1) * cw, -ch / 2 + r(i + 2) * ch, 1 + r(i + 3) * 2, 1);
+    }
+    // strips of tape at the top corners
+    ctx.fillStyle = 'rgba(232,226,200,0.7)';
+    for (const sx of [-1, 1]) {
+      ctx.save();
+      ctx.translate(sx * (cw / 2 - 22), -ch / 2);
+      ctx.rotate(sx * 0.5);
+      ctx.fillRect(-16, -6, 32, 12);
+      ctx.restore();
+    }
+    // the title: heavy black capitals, squeezed to fit like marker-planned lettering
+    ctx.fillStyle = '#17120D';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    let px = 66;
+    ctx.font = `800 ${px}px "${SIGN_FONT}"`;
+    const wantW = cw - 34;
+    const tw = ctx.measureText(title).width;
+    ctx.save();
+    ctx.scale(Math.min(1, wantW / tw), 1);
+    ctx.fillText(title, 0, 4);
+    ctx.restore();
+    ctx.restore();
+    // the yellow price tag slaps onto the lower right corner a few frames later
+    if (pts && t >= 8) {
+      const k = t - 8;
+      const pop = k < 2 ? 1.35 - k * 0.15 : 1;
+      ctx.save();
+      ctx.translate(cx + 92, cy + 62);
+      ctx.rotate(0.07 + swing * 0.5);
+      ctx.scale(pop, pop);
+      const tw2 = 150;
+      const th2 = 62;
+      ctx.fillStyle = 'rgba(30,14,4,0.45)';
+      ctx.fillRect(-tw2 / 2 + 4, -th2 / 2 + 5, tw2, th2);
+      ctx.fillStyle = '#F0C419';
+      ctx.fillRect(-tw2 / 2, -th2 / 2, tw2, th2);
+      ctx.fillStyle = 'rgba(160,100,0,0.25)';
+      ctx.fillRect(-tw2 / 2, th2 / 2 - 6, tw2, 6);
+      ctx.fillStyle = '#17120D';
+      px = 46;
+      ctx.font = `800 ${px}px "${SIGN_FONT}"`;
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'alphabetic';
+      ctx.fillText(pts, 22, 19);
+      ctx.font = `800 20px "${SIGN_FONT}"`;
+      ctx.textAlign = 'left';
+      ctx.fillText('PTS', 28, 19);
+      ctx.restore();
+    }
   }, [f, start, title, pts]);
   return <canvas ref={ref} width={W} height={H} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', imageRendering: 'pixelated' }} />;
 };
@@ -277,14 +345,14 @@ export function makeClip<P>(def: ClipDef<P>): React.FC<{ debug?: string }> {
       const url = staticFile('flexander/flexander.min.glb');
       const model =
         def.character === 'blender' ? loadBlenderRig(url).then(setRig, cancelRender) : def.character === 'retro' ? loadRetroRig(url).then(setRig, cancelRender) : Promise.resolve();
-      const fonts = Promise.all([document.fonts.load(`98px ${SFX_FONT}`), document.fonts.load(`98px "${TITLE_FONT}"`)]).catch(() => undefined);
+      const fonts = Promise.all([document.fonts.load(`98px ${SFX_FONT}`), document.fonts.load(`98px "${TITLE_FONT}"`), document.fonts.load(`800 98px "${SIGN_FONT}"`)]).catch(() => undefined);
       Promise.all([model, fonts]).then(() => setReady(true));
     }, []);
     useEffect(() => {
       if (ready) continueRender(handle);
     }, [ready, handle]);
     return (
-      <AbsoluteFill style={{ background: '#1A0F12', imageRendering: retro ? 'pixelated' : undefined }}>
+      <AbsoluteFill style={{ background: '#1A0F12' }}>
         {ready && (
           <ThreeCanvas width={width} height={height} flat shadows={retro ? 'basic' : 'percentage'} dpr={retro ? RETRO.dpr : 1} gl={{ antialias: false, stencil: false, powerPreference: 'high-performance' }} camera={{ fov: 36, near: 0.05, far: 80, position: [0, 1, 4] }}>
             <World def={def} f={frame} debug={debug} rig={rig} />

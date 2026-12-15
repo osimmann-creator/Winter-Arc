@@ -13,20 +13,16 @@ import * as THREE from 'three';
 // lifts the blacks the way old console output did.
 const RETRO_FRAG = /* glsl */ `
 uniform float levels;
-float bayer4(vec2 p) {
-  int x = int(mod(p.x, 4.0)), y = int(mod(p.y, 4.0));
-  int i = x + y * 4;
-  int m[16] = int[16](0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5);
-  return (float(m[i]) + 0.5) / 16.0 - 0.5;
-}
 void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor) {
-  vec3 c = pow(max(inputColor.rgb, 0.0), vec3(1.0 / 2.2)); // dither in display space
+  vec3 c = pow(max(inputColor.rgb, 0.0), vec3(1.0 / 2.2)); // grade in display space
   float l = dot(c, vec3(0.299, 0.587, 0.114));
-  c = mix(vec3(l), c, 0.86);              // a little less saturated
-  c *= vec3(1.06, 1.0, 0.86);             // warm, slightly yellow haze
-  c = (c - 0.5) * 1.12 + 0.5;             // harder contrast
-  c = c * 0.92 + 0.035;                   // lifted blacks, softer whites
-  c = floor(c * levels + bayer4(gl_FragCoord.xy) + 0.5) / levels;
+  c = mix(vec3(l), c, 0.78);                              // earthy, not neon
+  c *= vec3(1.05, 0.98, 0.82);                            // warm amber cast
+  c = mix(c, c * vec3(0.9, 0.94, 0.8), (1.0 - l) * 0.5);   // olive-brown shadows
+  c = (c - 0.42) * 1.18 + 0.42;                           // firmer contrast, deep warm blacks
+  c = min(c, 0.78 + (c - 0.78) * 0.35);                   // highlights roll off instead of blowing out
+  c = c * 0.95 + vec3(0.025, 0.018, 0.0);                 // blacks just off black, a touch warm
+  c = floor(c * levels + 0.5) / levels;                   // a little colour banding
   outputColor = vec4(pow(clamp(c, 0.0, 1.0), vec3(2.2)), inputColor.a);
 }`;
 class RetroEffect extends Effect {

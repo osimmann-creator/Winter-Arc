@@ -22,12 +22,12 @@ import { BlenderRig } from './rig';
 
 /** Screen settings for the retro look (see kit/stage.tsx). */
 export const RETRO = {
-  /** fraction of the output resolution the 3D is drawn at, then blown up with hard pixels */
-  dpr: 1 / 3,
+  /** fraction of the output resolution the 3D is drawn at, then blown up a little soft, like old video */
+  dpr: 1 / 2,
   /** shadow map size: small, so shadow edges come out stair-stepped */
   shadowMap: 512,
-  /** colour levels per channel after the dither (old consoles had 5-6 bits) */
-  levels: 26,
+  /** colour levels per channel (old consoles had 5-6 bits) */
+  levels: 48,
 };
 
 /** fraction of each mesh's triangles kept (by mesh name); the hair cards and eyes keep theirs */
@@ -244,7 +244,8 @@ function retroMaterial(m: Std): THREE.Material {
     case 'Flexander_Gold':
       return new THREE.MeshPhongMaterial({ ...base, color: new THREE.Color(0xc9952e), specular: new THREE.Color(0xfff0b0), shininess: 70 });
     case 'Flexander_Skin':
-      return new THREE.MeshPhongMaterial({ ...base, specular: new THREE.Color(0x2a221c), shininess: 14 });
+      // a touch of tan, like the sun-baked skin of old-console characters
+      return new THREE.MeshPhongMaterial({ ...base, color: new THREE.Color(0.95, 0.83, 0.72), specular: new THREE.Color(0x2a221c), shininess: 14 });
     case 'Flexander_Hair':
       return new THREE.MeshPhongMaterial({ ...base, alphaTest: 0.5, side: THREE.DoubleSide, specular: new THREE.Color(0x111111) });
     case 'Flexander_Lashes':
