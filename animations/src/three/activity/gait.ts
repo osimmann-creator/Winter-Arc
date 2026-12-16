@@ -105,8 +105,8 @@ export const makeRun = (def: RunDef) => {
     const pb = pace(fallAt(k + 2));
     // the swing: the heel kicks up behind, the knee drives through, the foot reaches out and comes down
     const along = E.sine(clamp((u - 0.15) / 0.85));
-    const kick = Math.sin(Math.PI * clamp(u / 0.7)) * lerp(0.12, 0.34, pb);
-    const reachOut = Math.sin(Math.PI * clamp((u - 0.45) / 0.55)) * lerp(0.05, 0.1, pb);
+    const kick = Math.sin(Math.PI * clamp(u / 0.7)) * lerp(0.22, 0.42, pb);
+    const reachOut = Math.sin(Math.PI * clamp((u - 0.45) / 0.55)) * lerp(0.08, 0.14, pb);
     const y = 0.077 + kick + reachOut;
     const pitch = lerp(0.9, 0.25, E.sine(u)) * (1 - E.in(clamp((u - 0.8) / 0.2))) - 0.15 * E.sine(clamp((u - 0.8) / 0.2));
     return { at: v(lerp(a.x, b.x, along), ankleY(y), lerp(a.z, b.z, along)), yaw: def.yaw + 0.08 * b.side, pitch };
@@ -117,7 +117,7 @@ export const makeRun = (def: RunDef) => {
     const p = pace(t);
     const fr = ((s % 1) + 1) % 1;
     // lowest at mid-stance, highest in the flight before the next landing
-    const bob = (0.012 + 0.04 * p) * -Math.cos(2 * Math.PI * (fr - 0.35));
+    const bob = (0.022 + 0.035 * p) * -Math.cos(2 * Math.PI * (fr - 0.35));
     const stopped = def.stop !== undefined && t > def.stop ? 1 : 0;
     const pelvis = v(g.x, pelvisY(lerp(1.0, 0.975, p) + bob * (1 - stopped)), g.z);
     return { pelvis, feet: { L: foot(t, 0), R: foot(t, 1) }, yaw: def.yaw, phase: s, pace: p, ground: g, dist: dist(t), dir };
@@ -128,15 +128,14 @@ export type RunPose = ReturnType<ReturnType<typeof makeRun>>;
 /** Arms pumping with the stride: fists swinging fore and aft, wider and higher when fast. phase = steps taken. */
 export const pumpArms = (phase: number, pace: number): { L: ArmPose; R: ArmPose } => {
   const c = Math.cos(Math.PI * phase);
-  const amp = lerp(0.6, 1, pace);
-  const arm = (s: number): ArmPose => {
-    const k = s * amp;
-    const fwd = Math.max(0, k);
-    const back = Math.max(0, -k);
+  const amp = lerp(0.65, 1, pace);
+  // elbows bent near a right angle: the fist comes up to the chest in front, back past the hip behind
+  const arm = (k: number): ArmPose => {
+    const u = 0.5 + 0.5 * k * amp; // 0 back … 1 forward
     return {
-      at: [0.3 - 0.06 * fwd, 0.0 + 0.2 * fwd - 0.02 * back + 0.04 * pace, 0.1 + 0.26 * fwd - 0.24 * back],
+      at: [lerp(0.34, 0.24, u), lerp(0.12, 0.5 + 0.06 * pace, E.sine(u)), lerp(-0.26 - 0.08 * pace, 0.3 + 0.06 * pace, u)],
       axis: [0, 1, 0.3],
-      pole: [1, -0.3, -0.8 - 0.4 * back],
+      pole: [0.8, -0.3, -1],
       shape: 'fist',
     };
   };

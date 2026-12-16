@@ -266,7 +266,7 @@ const mountainGeo = (r: number, h: number, seed: number, snowLine: number) =>
     g.computeVertexNormals();
     return g;
   });
-const Peak: React.FC<{ p: [number, number, number]; r: number; h: number; seed: number; snow?: number }> = ({ p, r, h, seed, snow = 0.42 }) => (
+export const Peak: React.FC<{ p: [number, number, number]; r: number; h: number; seed: number; snow?: number }> = ({ p, r, h, seed, snow = 0.42 }) => (
   <mesh position={[p[0], p[1] + h / 2 - 0.5, p[2]]} geometry={mountainGeo(r, h, seed, snow)} material={once('nm-peakM', () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, flatShading: true }))} />
 );
 

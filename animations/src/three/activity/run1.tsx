@@ -219,7 +219,7 @@ const RunProps: React.FC<{ shot: Shot; props: Props; rig?: RigView; cast?: CastV
     <Puffs f={f} puffs={PUFFS} tint={[1.05, 0.98, 0.9]} />
     {f >= TAPE && <Confetti f={f} f0={TAPE} at={[0, 1.6, TAPE_Z + 0.3]} n={110} spread={1.8} up={3.2} seed={3} />}
     {f >= CARD - 2 && <Confetti f={f} f0={CARD - 2} at={[0, 3.4, STOP_Z - 0.4]} n={90} spread={2.2} up={1.2} seed={8} />}
-    {f >= TAPE && f < TAPE + 12 && <Halo p={[0, 1.25, TAPE_Z + 0.2]} s={1.4 + 2.4 * seg(f, TAPE, TAPE + 12)} c="#FFE7A0" i={1.6 * (1 - seg(f, TAPE, TAPE + 12))} id="actTapeFlash" />}
+    {f >= TAPE && f < TAPE + 12 && <Halo p={[0, 1.25, TAPE_Z + 0.2]} s={1.0 + 1.6 * seg(f, TAPE, TAPE + 10)} c="#FFE7A0" i={0.55 * (1 - seg(f, TAPE, TAPE + 10))} id="actTapeFlash" />}
   </>
 );
 
@@ -291,10 +291,6 @@ const Set: React.FC<{ f: number }> = ({ f }) => (
     <Hills hills={HILLS} />
     <Clouds f={f} list={CLOUDS} />
     <Track z0={-30} z1={24} width={6.1} lanes={5} color={TRACK} />
-    {/* lane numbers before the line */}
-    {[-2, -1, 0, 1, 2].map((i) => (
-      <Sign key={i} p={[i * 1.22, 0.008, TAPE_Z - 1.2]} rot={[-Math.PI / 2, 0, 0]} w={0.5} h={0.5} text={`${3 - i}`} bg={TRACK} fg="#FFFFFF" depth={0.002} border={null} />
-    ))}
     {TREES.map((tr, i) => (
       <ParkTree key={i} p={tr.p} s={tr.s} c={tr.c} pine={tr.pine} />
     ))}
@@ -326,10 +322,10 @@ export const run1: ClipDef<Props> = {
   character: 'blender',
   camera: camDef(
     {
-      az: [[0, 46], [36, 42], [50, 34], [70, 30], [82, 24], [96, 14], [135, 10]],
-      y: [[0, 1.6], [60, 1.65], [84, 1.5], [100, 1.5], [135, 1.55]],
-      dist: [[0, 4.3], [36, 4.5], [48, 5.4], [78, 5.0], [90, 4.3], [104, 4.7], [135, 5.0]],
-      ty: [[0, 1.05], [84, 1.0], [100, 1.12], [135, 1.12]],
+      az: [[0, 64], [36, 60], [50, 54], [70, 50], [82, 46], [96, 50], [135, 56]],
+      y: [[0, 1.6], [60, 1.65], [84, 1.6], [100, 1.85], [135, 1.95]],
+      dist: [[0, 5.0], [36, 5.2], [48, 6.0], [78, 5.8], [90, 5.4], [104, 6.0], [135, 6.3]],
+      ty: [[0, 1.0], [84, 0.95], [100, 1.08], [135, 1.08]],
       tx: [[0, 0], [135, 0]],
       tz: TZ,
       fov: [[0, 38], [135, 38]],
@@ -340,10 +336,11 @@ export const run1: ClipDef<Props> = {
   state: (shot: Shot) => ({ body: him(shot), props: { f: shot.f } }),
   Props: RunProps as React.FC<{ shot: Shot; props: Props; rig?: RigView; cast?: CastView[] }>,
   words: [
-    { f: TURBO, text: 'ZOOOM!', x: 300, y: 760, size: 170, rot: -12, color: '#FFD064', dur: 30 },
+    { f: TURBO, text: 'ZOOOM!', x: 330, y: 470, size: 170, rot: -12, color: '#FFD064', dur: 30 },
     { f: SKID, text: 'SKRRT!', x: 720, y: 1440, size: 130, rot: 8, dur: 20 },
   ],
   shorts: true,
+  cardLift: 0.12,
   card: { kind: 'ribbon', title: 'SPEED DEMON', start: CARD, color: BLUE, dark: BLUE_D, pts: '+1.5' },
   fx: fxHits([[TAPE, 0.5], [SKID, 0.25]], { bloom: 0.75 }),
 };
