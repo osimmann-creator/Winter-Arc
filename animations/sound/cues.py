@@ -1031,6 +1031,30 @@ for _id in ('mma-3', 'mma-4'):
     CUES['%s-3d' % _id] = CUES[_id]
 for _id in ('jickle-1', 'jickle-2', 'jickle-3', 'jickle-4', 'jickle-5'):
     CUES['%s-3d' % _id] = CUES[_id]
+CUES['soccer-1-3d'] = CUES['soccer-1']
+CUES['volo-1-3d'] = [  # 3D Sky Spike: launch 16, SPIKE 37 BOOM, ball into the sand 44, he falls back in 67, card 84
+    bed('waves', -18), C(12, 'whoosh_heavy', -6), C(16, 'jump', -6), C(18, 'whoosh_big', -6),
+    C(30, 'whoosh', -10), C(37, 'kick', -1), C(37, 'slap', -6), C(37, 'crit', -6), C(38, 'boom', -4), word(39, -10),
+    C(44, 'land_dirt', -3), C(44, 'boom_short', -8), C(46, 'whistle', -7),
+    C(58, 'whoosh', -9), C(67, 'land_dirt', -4), C(67, 'boom_short', -12), cheer(69, -9, d=2.0),
+    *card(84),
+]
+CUES['date-1-3d'] = [  # 3D Date Night: rose 14, ting 22, BA-DUM 28 and 44, rose in the teeth 70, tango 72, fireworks 76/86/100, card 96
+    C(0, 'bed_warm', -17, d=5.0, fi=0.5, fo=1.0),
+    C(14, 'swish', -12), C(22, 'sparkle', -11),
+    C(28, 'heartbeat', -3, d=0.9), word(30), C(44, 'heartbeat', -2, d=0.9, r=1.08), word(46),
+    C(66, 'whoosh', -14, p=-0.3), C(70, 'swish', -10), C(72, 'boom_short', -9),
+    C(76, 'explosion', -9, r=1.3, p=-0.3), C(76, 'sparkle', -10), C(80, 'whoosh', -15, p=0.4), C(86, 'explosion', -10, r=1.1, p=0.4),
+    C(94, 'whoosh', -15), C(100, 'explosion', -10, r=1.4), C(100, 'sparkle', -11),
+    *card(96),
+]
+CUES['beers-1-3d'] = [  # 3D Cheers Fellas: arms in 14-18, CHEERS clink 30, chug 44-72 GLUG, AHHH 78, card 88
+    bed('bar', -19), C(14, 'swish', -10, p=-0.4), C(17, 'swish', -11, p=0.4),
+    C(30, 'clink', -1), C(30, 'glass_cheers', -4), word(31, -10), cheer(32, -10, d=1.6),
+    C(40, 'whoosh', -11), C(46, 'pour', -14, d=1.2, r=0.8), *[C(f, 'bubble', -10, r=0.75) for f in (50, 58, 66)], word(52),
+    C(76, 'whoosh', -12), C(78, 'boom_short', -8), C(80, 'burp', -5),
+    *card(88),
+]
 CUES['mma-1-3d'] = [  # 3D Knockout: jab 18, cross 30, KICK 46, bag hits the fence + K.O. 62, flex 74, card 92
     C(15, 'swish', -9), C(18, 'punch_body', -3), C(18, 'drop_sack', -12), C(19, 'chain', -16, d=0.5),
     C(27, 'swish', -8), C(30, 'punch_body', -2), C(30, 'drop_sack', -11), C(31, 'chain', -15, d=0.5),

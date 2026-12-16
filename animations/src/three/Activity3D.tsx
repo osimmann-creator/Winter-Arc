@@ -21,6 +21,10 @@ import { chefsKiss } from './activity/chef';
 import { jickleErne } from './activity/erne';
 import { jickleJickled } from './activity/jickled';
 import { jickleQuick } from './activity/quick';
+import { voloSkySpike } from './activity/volo';
+import { soccerGolazo } from './activity/soccer';
+import { dateNight } from './activity/date';
+import { cheersFellas } from './activity/beers';
 import { makeClip } from './kit/stage';
 
 // The activity celebrations in 3D with the Blender Flexander (run-1-3d and
@@ -49,6 +53,10 @@ export const ACTIVITY_3D: Record<string, React.FC<{ debug?: string }>> = {
   'jickle-3-3d': makeClip(jickleErne),
   'jickle-4-3d': makeClip(jickleJickled),
   'jickle-5-3d': makeClip(jickleQuick),
+  'volo-1-3d': makeClip(voloSkySpike),
+  'soccer-1-3d': makeClip(soccerGolazo),
+  'date-1-3d': makeClip(dateNight),
+  'beers-1-3d': makeClip(cheersFellas),
 };
 
 /** composition id → clip id (the build script's MAP rows use these names) */
@@ -75,6 +83,10 @@ export const ACTIVITY_COMPS: [string, string][] = [
   ['JickleErne3D', 'jickle-3-3d'],
   ['JickleJickled3D', 'jickle-4-3d'],
   ['JickleQuick3D', 'jickle-5-3d'],
+  ['VoloSkySpike3D', 'volo-1-3d'],
+  ['SoccerGolazo3D', 'soccer-1-3d'],
+  ['DateNight3D', 'date-1-3d'],
+  ['CheersFellas3D', 'beers-1-3d'],
 ];
 
 /** clips that don't run the usual 135 frames */

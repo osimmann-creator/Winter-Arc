@@ -132,7 +132,7 @@ const LightPole: React.FC<{ p: V3; on: number; rot?: number }> = ({ p, on, rot =
 );
 
 // ---------------------------------------------------------------- beach bits
-const Palm: React.FC<{ p: V3; s?: number; lean?: number; seed?: number; c?: string }> = ({ p, s = 1, lean = 0.3, seed = 1, c = '#2F6A3E' }) => {
+export const Palm: React.FC<{ p: V3; s?: number; lean?: number; seed?: number; c?: string }> = ({ p, s = 1, lean = 0.3, seed = 1, c = '#2F6A3E' }) => {
   const r = rng(seed);
   const segs = 9;
   const pts: THREE.Vector3[] = [];
