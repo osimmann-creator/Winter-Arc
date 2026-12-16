@@ -99,6 +99,9 @@ GreenLight3D:run-7-3d:1.4:0
 PigeonPanic3D:run-8-3d:2.0:0
 BridgeRun3D:run-9-3d:2.9:0
 CoffeeRun3D:run-10-3d:1.7:0
+BikeKOM3D:bike-1-3d:2.1:0
+BikeSendIt3D:bike-2-3d:1.6:0
+BikeSprint3D:bike-3-3d:1.75:0
 GunShow:gym-2:2.3:0
 LegDay:gym-3:2.55:0
 Atlas:gym-4:2.4:0
