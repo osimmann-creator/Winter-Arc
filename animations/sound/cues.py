@@ -1029,6 +1029,8 @@ for _id in ('run-1', 'run-2', 'run-3', 'run-4', 'run-5', 'run-6', 'run-7', 'run-
     CUES['%s-3d' % _id] = CUES[_id]
 for _id in ('mma-3', 'mma-4'):
     CUES['%s-3d' % _id] = CUES[_id]
+for _id in ('jickle-1', 'jickle-2', 'jickle-3', 'jickle-4', 'jickle-5'):
+    CUES['%s-3d' % _id] = CUES[_id]
 CUES['mma-1-3d'] = [  # 3D Knockout: jab 18, cross 30, KICK 46, bag hits the fence + K.O. 62, flex 74, card 92
     C(15, 'swish', -9), C(18, 'punch_body', -3), C(18, 'drop_sack', -12), C(19, 'chain', -16, d=0.5),
     C(27, 'swish', -8), C(30, 'punch_body', -2), C(30, 'drop_sack', -11), C(31, 'chain', -15, d=0.5),

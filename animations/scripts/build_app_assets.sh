@@ -106,6 +106,11 @@ MMAKnockout3D:mma-1-3d:2.2:0
 MMAMainEvent3D:mma-2-3d:2.75:0
 MMAFlyingKnee3D:mma-3-3d:2.4:0
 MMAChamp3D:mma-4-3d:2.7:0
+JickleKing3D:jickle-1-3d:2.2:0
+JickleChef3D:jickle-2-3d:3.2:0
+JickleErne3D:jickle-3-3d:1.17:0
+JickleJickled3D:jickle-4-3d:2.15:0
+JickleQuick3D:jickle-5-3d:1.55:0
 GunShow:gym-2:2.3:0
 LegDay:gym-3:2.55:0
 Atlas:gym-4:2.4:0

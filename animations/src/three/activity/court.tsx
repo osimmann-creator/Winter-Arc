@@ -249,7 +249,7 @@ export const Court: React.FC<{ f: number; theme: JTheme; lights?: number; tiles?
           <color attach="background" args={['#0E1336']} />
           <fog attach="fog" args={['#121838', 26, 70]} />
           <Sky top="#070B26" mid="#1E2760" low="#2A3470" stars={260} moon={[-12, 18, -30]} />
-          <hemisphereLight args={['#5A6AC8', '#1A2A22', 0.35 + 0.35 * lights]} />
+          <hemisphereLight args={['#5A6AC8', '#1A2A22', 0.14 + 0.56 * Math.min(1, lights)]} />
           <directionalLight position={[3, 9, 5]} color="#FFF2DA" intensity={2.4 * lights} castShadow shadow-mapSize={[4096, 4096]} shadow-bias={-0.0003} shadow-normalBias={0.03}>
             <orthographicCamera attach="shadow-camera" args={[-10, 10, 10, -10, 0.5, 60]} />
           </directionalLight>

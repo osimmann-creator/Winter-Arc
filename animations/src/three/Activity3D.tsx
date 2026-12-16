@@ -19,6 +19,8 @@ import { champ } from './activity/champ';
 import { jickleKing } from './activity/king';
 import { chefsKiss } from './activity/chef';
 import { jickleErne } from './activity/erne';
+import { jickleJickled } from './activity/jickled';
+import { jickleQuick } from './activity/quick';
 import { makeClip } from './kit/stage';
 
 // The activity celebrations in 3D with the Blender Flexander (run-1-3d and
@@ -45,6 +47,8 @@ export const ACTIVITY_3D: Record<string, React.FC<{ debug?: string }>> = {
   'jickle-1-3d': makeClip(jickleKing),
   'jickle-2-3d': makeClip(chefsKiss),
   'jickle-3-3d': makeClip(jickleErne),
+  'jickle-4-3d': makeClip(jickleJickled),
+  'jickle-5-3d': makeClip(jickleQuick),
 };
 
 /** composition id → clip id (the build script's MAP rows use these names) */
@@ -69,6 +73,8 @@ export const ACTIVITY_COMPS: [string, string][] = [
   ['JickleKing3D', 'jickle-1-3d'],
   ['JickleChef3D', 'jickle-2-3d'],
   ['JickleErne3D', 'jickle-3-3d'],
+  ['JickleJickled3D', 'jickle-4-3d'],
+  ['JickleQuick3D', 'jickle-5-3d'],
 ];
 
 /** clips that don't run the usual 135 frames */
