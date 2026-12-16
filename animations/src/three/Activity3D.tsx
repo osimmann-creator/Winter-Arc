@@ -16,6 +16,9 @@ import { knockout } from './activity/knockout';
 import { mainEvent } from './activity/mainevent';
 import { flyingKnee } from './activity/flyingknee';
 import { champ } from './activity/champ';
+import { jickleKing } from './activity/king';
+import { chefsKiss } from './activity/chef';
+import { jickleErne } from './activity/erne';
 import { makeClip } from './kit/stage';
 
 // The activity celebrations in 3D with the Blender Flexander (run-1-3d and
@@ -39,6 +42,9 @@ export const ACTIVITY_3D: Record<string, React.FC<{ debug?: string }>> = {
   'mma-2-3d': makeClip(mainEvent),
   'mma-3-3d': makeClip(flyingKnee),
   'mma-4-3d': makeClip(champ),
+  'jickle-1-3d': makeClip(jickleKing),
+  'jickle-2-3d': makeClip(chefsKiss),
+  'jickle-3-3d': makeClip(jickleErne),
 };
 
 /** composition id → clip id (the build script's MAP rows use these names) */
@@ -60,6 +66,9 @@ export const ACTIVITY_COMPS: [string, string][] = [
   ['MMAMainEvent3D', 'mma-2-3d'],
   ['MMAFlyingKnee3D', 'mma-3-3d'],
   ['MMAChamp3D', 'mma-4-3d'],
+  ['JickleKing3D', 'jickle-1-3d'],
+  ['JickleChef3D', 'jickle-2-3d'],
+  ['JickleErne3D', 'jickle-3-3d'],
 ];
 
 /** clips that don't run the usual 135 frames */
