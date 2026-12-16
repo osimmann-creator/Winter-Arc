@@ -10,7 +10,7 @@ cd "$(dirname "$0")/.."
 if [ -d ../app/assets ]; then APP=../app/assets; else APP=../assets; fi
 CHROME=${CHROME:-/usr/bin/google-chrome}
 # CONCURRENCY=2 ./scripts/build_app_assets.sh  renders more frames in parallel
-CONC=${CONCURRENCY:+--concurrency=$CONCURRENCY}
+CONC="${CONCURRENCY:+--concurrency=$CONCURRENCY} --timeout=${TIMEOUT:-240000}"
 R="npx remotion"
 mkdir -p out/videos out/frames "$APP/celebrations" "$APP/intro" "$APP/mascot" "$APP/icons" "$APP/demo"
 
@@ -90,6 +90,15 @@ Mayo3D:joke-mayo-3d:2.8:0
 KickedOut3D:joke-kickedout-3d:2.0:0
 KickedOut23D:joke-kickedout2-3d:2.3:0
 SpeedDemon3D:run-1-3d:2.2:0
+FrostMiles3D:run-2-3d:1.6:0
+Torch3D:run-3-3d:3.4:0
+NightOwl3D:run-4-3d:1.4:0
+GooseChase3D:run-5-3d:1.5:0
+RushHour3D:run-6-3d:1.5:0
+GreenLight3D:run-7-3d:1.4:0
+PigeonPanic3D:run-8-3d:2.0:0
+BridgeRun3D:run-9-3d:2.9:0
+CoffeeRun3D:run-10-3d:1.7:0
 GunShow:gym-2:2.3:0
 LegDay:gym-3:2.55:0
 Atlas:gym-4:2.4:0

@@ -1,6 +1,14 @@
 import React from 'react';
 import { run1 } from './activity/run1';
 import { frost } from './activity/frost';
+import { torch } from './activity/torch';
+import { owl } from './activity/owl';
+import { goose } from './activity/goose';
+import { rush } from './activity/rush';
+import { green } from './activity/green';
+import { pigeon } from './activity/pigeon';
+import { bridge } from './activity/bridge';
+import { coffee } from './activity/coffee';
 import { makeClip } from './kit/stage';
 
 // The activity celebrations in 3D with the Blender Flexander (run-1-3d and
@@ -9,12 +17,28 @@ import { makeClip } from './kit/stage';
 export const ACTIVITY_3D: Record<string, React.FC<{ debug?: string }>> = {
   'run-1-3d': makeClip(run1),
   'run-2-3d': makeClip(frost),
+  'run-3-3d': makeClip(torch),
+  'run-4-3d': makeClip(owl),
+  'run-5-3d': makeClip(goose),
+  'run-6-3d': makeClip(rush),
+  'run-7-3d': makeClip(green),
+  'run-8-3d': makeClip(pigeon),
+  'run-9-3d': makeClip(bridge),
+  'run-10-3d': makeClip(coffee),
 };
 
 /** composition id → clip id (the build script's MAP rows use these names) */
 export const ACTIVITY_COMPS: [string, string][] = [
   ['SpeedDemon3D', 'run-1-3d'],
   ['FrostMiles3D', 'run-2-3d'],
+  ['Torch3D', 'run-3-3d'],
+  ['NightOwl3D', 'run-4-3d'],
+  ['GooseChase3D', 'run-5-3d'],
+  ['RushHour3D', 'run-6-3d'],
+  ['GreenLight3D', 'run-7-3d'],
+  ['PigeonPanic3D', 'run-8-3d'],
+  ['BridgeRun3D', 'run-9-3d'],
+  ['CoffeeRun3D', 'run-10-3d'],
 ];
 
 /** clips that don't run the usual 135 frames */

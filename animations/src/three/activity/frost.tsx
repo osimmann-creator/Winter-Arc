@@ -5,7 +5,7 @@ import { E, Key, clamp, keys, lerp, rng, seg } from '../kit/math';
 import { ArmPose, blendArm, v } from '../kit/moves';
 import { faceTimeline, makeRemap } from '../kit/rig';
 import { CastView, ClipDef, Shot } from '../kit/stage';
-import { Box, Confetti, Sign, Sky, camDef, fxHits } from '../jokes/kit';
+import { Confetti, Sign, Sky, camDef, fxHits } from '../jokes/kit';
 import { Glitter, Halo, Puff, Puffs, Snowfall, bark, geo, metric, once, plain, snowMaps, snowSoft, surface } from '../jokes/look';
 import { Spruce } from '../jokes/suburb';
 import { Peak } from '../jokes/nomap';
@@ -86,21 +86,24 @@ const ARCH_Z = zAt(82);
 /** the cap of snow on his head, growing as he freezes, with icicles hanging off its fringe */
 const SnowCap: React.FC<{ k: number; f: number }> = ({ k, f }) => {
   if (k <= 0.02) return null;
-  const lumps = [[0, 0.06, 0, 0.13], [0.07, 0.05, 0.03, 0.08], [-0.07, 0.05, -0.02, 0.085], [0.01, 0.1, -0.03, 0.08], [-0.02, 0.05, 0.08, 0.07]];
+  const lumps = [[0, 0.06, 0, 0.13], [0.07, 0.05, 0.03, 0.08], [-0.07, 0.05, -0.02, 0.085], [0.01, 0.1, -0.03, 0.08], [-0.02, 0.05, 0.04, 0.07]];
   const ice = once('fr-ice', () => new THREE.MeshPhysicalMaterial({ color: '#DDF3FF', roughness: 0.08, transmission: 0.35, thickness: 0.05, clearcoat: 1, emissive: '#7FB8E8', emissiveIntensity: 0.15 }));
-  const icicles = [[-0.1, 0.07], [-0.04, 0.12], [0.03, 0.09], [0.09, 0.11], [0.13, 0.06]];
+  const icicles = [[-0.13, 0.07], [-0.1, 0.1], [0.1, 0.09], [0.13, 0.07]];
   return (
-    <group position={[0, 0.07 + 0.02 * k, 0]} scale={[0.55 + 0.6 * k, 0.35 + 0.9 * k, 0.55 + 0.6 * k]}>
+    <group>
+      <group position={[0, 0.13, -0.02]} scale={[0.75 + 0.3 * k, 0.3 + 0.3 * k, 0.75 + 0.3 * k]}>
       {lumps.map(([x, y, z, r], i) => (
         <mesh key={i} position={[x, y, z]} castShadow material={snowSoft(15)} geometry={geo('fr-lump', () => new THREE.SphereGeometry(1, 18, 12))} scale={[r, r * 0.8, r]} />
       ))}
+      {/* frost sparkle */}
+      <mesh position={[0.02, 0.13 + 0.004 * Math.sin(f), 0.04]} material={plain('#FFFFFF', { emissive: '#CFEAFF', emissiveIntensity: 0.4 })} geometry={geo('fr-glint', () => new THREE.SphereGeometry(0.008, 6, 4))} />
+      </group>
       {k > 0.45 &&
         icicles.map(([x, len], i) => {
           const g = seg(k, 0.45, 1);
-          return <mesh key={i} position={[x, 0.0 - (len * g) / 2, 0.1 - Math.abs(x) * 0.5]} material={ice} geometry={geo('fr-icicle', () => new THREE.ConeGeometry(0.012, 1, 8).rotateX(Math.PI))} scale={[1, len * g + 0.001, 1]} />;
+          const l = len * 0.6 * g + 0.001;
+          return <mesh key={i} position={[x, 0.1 - l / 2, 0.11 - Math.abs(x) * 0.5]} material={ice} geometry={geo('fr-icicle', () => new THREE.ConeGeometry(0.013, 1, 8).rotateX(Math.PI))} scale={[1, l, 1]} />;
         })}
-      {/* frost sparkle */}
-      <mesh position={[0.02, 0.13 + 0.004 * Math.sin(f), 0.04]} material={plain('#FFFFFF', { emissive: '#CFEAFF', emissiveIntensity: 0.4 })} geometry={geo('fr-glint', () => new THREE.SphereGeometry(0.008, 6, 4))} />
     </group>
   );
 };
@@ -131,7 +134,7 @@ const STEAM: Puff[] = (() => {
     const fade = f0 < 86 ? 1 : f0 < 92 ? 1.3 : 1 - seg(f0, 100, 126);
     const sprint = seg(f0, HEAT + 4, HEAT + 8) * (1 - seg(f0, 84, 90));
     for (const [x, y, s] of [[0.2, 1.42, 1], [-0.2, 1.42, 7], [0, 1.85, 13]] as [number, number, number][]) {
-      out.push({ at: v(g.x + x, y, g.z), f0, dir: v(x * 0.5, 0.7, -0.6 * sprint - 0.05), life: 26 + 10 * sprint, size: 0.07, grow: 3.2, alpha: 0.32 * fade, n: 2, rise: 0.25, seed: Math.round(f0 * 11) + s });
+      out.push({ at: v(g.x + x, y, g.z), f0, dir: v(x * 0.5, 0.7, -0.6 * sprint - 0.05), life: 26 + 10 * sprint, size: 0.1, grow: 3.4, alpha: 0.42 * fade, n: 2, rise: 0.25, seed: Math.round(f0 * 11) + s });
     }
   }
   return out;
@@ -173,8 +176,8 @@ const FrostProps: React.FC<{ shot: Shot; props: Props; rig?: RigView; cast?: Cas
       {/* the heat check: a warm flash and a ring of melt racing out across the snow */}
       {f >= HEAT - 2 && f < HEAT + 22 && (
         <>
-          <pointLight position={[g.x, 1.4, g.z + 0.4]} color="#FF9A4A" intensity={60 * Math.max(0, 1 - seg(f, HEAT, HEAT + 20)) * seg(f, HEAT - 2, HEAT)} distance={9} decay={2} />
-          <Halo p={[g.x, 1.3, g.z + 0.3]} s={1.2 + 4.5 * E.out(seg(f, HEAT, HEAT + 8))} c={HOT} i={0.9 * (1 - seg(f, HEAT + 2, HEAT + 18))} id="frHeat" />
+          <pointLight position={[g.x, 1.4, g.z + 0.4]} color="#FF9A4A" intensity={9 * Math.max(0, 1 - seg(f, HEAT, HEAT + 16)) * seg(f, HEAT - 2, HEAT)} distance={6} decay={2} />
+          <Halo p={[g.x, 1.3, g.z - 0.4]} s={0.8 + 2.6 * E.out(seg(f, HEAT, HEAT + 8))} c={HOT} i={0.25 * (1 - seg(f, HEAT + 1, HEAT + 12))} id="frHeat" />
         </>
       )}
       {f >= HEAT && f < HEAT + 20 && (
@@ -204,14 +207,16 @@ const DRIFTS: [number, number, number, number, number, number][] = (() => {
   return out;
 })();
 const PINES: [number, number, number][] = (() => {
+  // thick on the far side of the trail; on the near side (where the camera rides) only far off or well behind
   const r = rng(5);
   const out: [number, number, number][] = [];
-  for (let i = 0; i < 70; i++) {
-    const side = r() < 0.5 ? -1 : 1;
-    const x = side * (2.6 + r() * 12);
-    const z = -34 + r() * 46;
-    out.push([x, z, 1.3 + r() * 1.7]);
+  for (let i = 0; i < 90; i++) {
+    const near = r() < 0.4;
+    const x = near ? 9 + r() * 8 : -(5 + r() * 14);
+    const z = -40 + r() * 52;
+    out.push([x, z, 1.0 + r() * 0.9 + (x < -10 ? 0.4 : 0)]);
   }
+  for (let i = 0; i < 14; i++) out.push([2.8 + r() * 6, -38 + r() * 14, 1.3 + r() * 1.0]);
   return out;
 })();
 
@@ -273,8 +278,8 @@ const Set: React.FC<{ f: number }> = ({ f }) => {
       {PINES.map(([x, z, s], i) => (
         <Spruce key={i} p={[x, 0, z]} s={s} rot={i * 0.9} />
       ))}
-      <MilePost p={[1.6, 0, zAt(30) + 0.6]} text="1 MI" yaw={-0.5} />
-      <MilePost p={[-1.6, 0, zAt(64)]} text="2 MI" yaw={0.5} />
+      <MilePost p={[-1.55, 0, zAt(30) - 0.8]} text="1 MI" yaw={0.6} />
+      <MilePost p={[-1.55, 0, zAt(64) - 1.5]} text="2 MI" yaw={0.6} />
       <Arch f={f} />
       <Peak p={[-26, 0, -62]} r={20} h={26} seed={3} />
       <Peak p={[-4, 0, -68]} r={24} h={34} seed={7} snow={0.36} />
@@ -283,8 +288,7 @@ const Set: React.FC<{ f: number }> = ({ f }) => {
       {[[-18, -34, 22, 5, 10], [10, -36, 26, 6, 10], [34, -32, 18, 4, 9]].map(([x, z, sx, sy, sz], i) => (
         <mesh key={i} position={[x, -0.3, z]} scale={[sx, sy, sz]} material={snowSoft(21)} receiveShadow geometry={geo('fr-hill', () => new THREE.SphereGeometry(1, 40, 12, 0, Math.PI * 2, 0, Math.PI / 2))} />
       ))}
-      <Box p={[-2.3, 0.16, zAt(20)]} s={[1.4, 0.3, 0.3]} c="#7A5A44" r={0.12} />
-      <Snowfall f={f} n={900} min={[-5, 0, zAt(f) - 6]} size={[10, 5, 12]} fall={f < HEAT ? 0.2 : 0.14} flake={[0.008, 0.016]} tint={[1.35, 1.36, 1.42]} alpha={0.85} wind={[f > HEAT + 4 && f < 84 ? -0.05 : 0.12, 0.03]} seed={57} />
+            <Snowfall f={f} n={900} min={[-5, 0, zAt(f) - 6]} size={[10, 5, 12]} fall={f < HEAT ? 0.2 : 0.14} flake={[0.008, 0.016]} tint={[1.35, 1.36, 1.42]} alpha={0.85} wind={[f > HEAT + 4 && f < 84 ? -0.05 : 0.12, 0.03]} seed={57} />
     </>
   );
 };
