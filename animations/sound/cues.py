@@ -1027,3 +1027,23 @@ CUES['joke-kickedout2-3d'] = [  # Kicked Out (thrown out): music thumps behind t
 # the activity clips in 3D with the Blender Flexander (Activity3D) keep their cartoon clips' beats and footfalls, so they share its sound
 for _id in ('run-1', 'run-2', 'run-3', 'run-4', 'run-5', 'run-6', 'run-7', 'run-8', 'run-9', 'run-10', 'bike-1', 'bike-2', 'bike-3'):
     CUES['%s-3d' % _id] = CUES[_id]
+for _id in ('mma-3', 'mma-4'):
+    CUES['%s-3d' % _id] = CUES[_id]
+CUES['mma-1-3d'] = [  # 3D Knockout: jab 18, cross 30, KICK 46, bag hits the fence + K.O. 62, flex 74, card 92
+    C(15, 'swish', -9), C(18, 'punch_body', -3), C(18, 'drop_sack', -12), C(19, 'chain', -16, d=0.5),
+    C(27, 'swish', -8), C(30, 'punch_body', -2), C(30, 'drop_sack', -11), C(31, 'chain', -15, d=0.5),
+    C(42, 'whoosh_heavy', -6), *impact(46), C(46, 'punch_body', 0), C(47, 'chain', -12, d=0.8), C(48, 'whoosh_fast', -8),
+    C(62, 'crash', -5), C(62, 'clank', -8), C(64, 'drop_sack', -6), C(66, 'powder', -10),
+    ring_bell(63), word(63, -10), cheer(64, -8, d=2.2, fo=0.8), C(74, 'whoosh', -11),
+    *card(92),
+]
+CUES['mma-2-3d'] = [  # 3D Main Event: dark walkout 10-44, TAP gloves 50 lights + pyro, point 62, RAISE 76 pyro, wink 90, card 94
+    cheer(0, -18, d=1.6, fi=0.5), C(2, 'whoosh_big', -12, a='st'), C(4, 'steam', -12),
+    C(10, 'braam', -10, d=2.0, fo=0.6), *[C(f, 'stepa' if i % 2 == 0 else 'stepb', -14) for i, f in enumerate((12, 20, 29, 37, 44))],
+    C(46, 'whoosh', -10), *impact(50), C(50, 'punch', -2), C(50, 'switch', -6),
+    C(50, 'fire_whoosh', -5, p=-0.5), C(51, 'fire_whoosh', -7, r=0.9, p=0.5), cheer(52, -9, d=1.4),
+    C(62, 'swish', -9), word(63, -12),
+    C(76, 'fire_whoosh', -4, p=-0.5), C(77, 'fire_whoosh', -6, r=0.9, p=0.5),
+    cheer(76, -6, d=2.4, fo=0.9), word(78), C(90, 'twinkle', -9),
+    *card(94),
+]

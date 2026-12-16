@@ -102,6 +102,10 @@ CoffeeRun3D:run-10-3d:1.7:0
 BikeKOM3D:bike-1-3d:2.1:0
 BikeSendIt3D:bike-2-3d:1.6:0
 BikeSprint3D:bike-3-3d:1.75:0
+MMAKnockout3D:mma-1-3d:2.2:0
+MMAMainEvent3D:mma-2-3d:2.75:0
+MMAFlyingKnee3D:mma-3-3d:2.4:0
+MMAChamp3D:mma-4-3d:2.7:0
 GunShow:gym-2:2.3:0
 LegDay:gym-3:2.55:0
 Atlas:gym-4:2.4:0

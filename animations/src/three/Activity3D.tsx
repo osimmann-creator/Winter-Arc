@@ -12,6 +12,10 @@ import { coffee } from './activity/coffee';
 import { kom } from './activity/kom';
 import { sendit } from './activity/sendit';
 import { sprint } from './activity/sprint';
+import { knockout } from './activity/knockout';
+import { mainEvent } from './activity/mainevent';
+import { flyingKnee } from './activity/flyingknee';
+import { champ } from './activity/champ';
 import { makeClip } from './kit/stage';
 
 // The activity celebrations in 3D with the Blender Flexander (run-1-3d and
@@ -31,6 +35,10 @@ export const ACTIVITY_3D: Record<string, React.FC<{ debug?: string }>> = {
   'bike-1-3d': makeClip(kom),
   'bike-2-3d': makeClip(sendit),
   'bike-3-3d': makeClip(sprint),
+  'mma-1-3d': makeClip(knockout),
+  'mma-2-3d': makeClip(mainEvent),
+  'mma-3-3d': makeClip(flyingKnee),
+  'mma-4-3d': makeClip(champ),
 };
 
 /** composition id → clip id (the build script's MAP rows use these names) */
@@ -48,6 +56,10 @@ export const ACTIVITY_COMPS: [string, string][] = [
   ['BikeKOM3D', 'bike-1-3d'],
   ['BikeSendIt3D', 'bike-2-3d'],
   ['BikeSprint3D', 'bike-3-3d'],
+  ['MMAKnockout3D', 'mma-1-3d'],
+  ['MMAMainEvent3D', 'mma-2-3d'],
+  ['MMAFlyingKnee3D', 'mma-3-3d'],
+  ['MMAChamp3D', 'mma-4-3d'],
 ];
 
 /** clips that don't run the usual 135 frames */
