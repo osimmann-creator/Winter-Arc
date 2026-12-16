@@ -9,6 +9,9 @@ import { green } from './activity/green';
 import { pigeon } from './activity/pigeon';
 import { bridge } from './activity/bridge';
 import { coffee } from './activity/coffee';
+import { kom } from './activity/kom';
+import { sendit } from './activity/sendit';
+import { sprint } from './activity/sprint';
 import { makeClip } from './kit/stage';
 
 // The activity celebrations in 3D with the Blender Flexander (run-1-3d and
@@ -25,6 +28,9 @@ export const ACTIVITY_3D: Record<string, React.FC<{ debug?: string }>> = {
   'run-8-3d': makeClip(pigeon),
   'run-9-3d': makeClip(bridge),
   'run-10-3d': makeClip(coffee),
+  'bike-1-3d': makeClip(kom),
+  'bike-2-3d': makeClip(sendit),
+  'bike-3-3d': makeClip(sprint),
 };
 
 /** composition id → clip id (the build script's MAP rows use these names) */
@@ -39,6 +45,9 @@ export const ACTIVITY_COMPS: [string, string][] = [
   ['PigeonPanic3D', 'run-8-3d'],
   ['BridgeRun3D', 'run-9-3d'],
   ['CoffeeRun3D', 'run-10-3d'],
+  ['BikeKOM3D', 'bike-1-3d'],
+  ['BikeSendIt3D', 'bike-2-3d'],
+  ['BikeSprint3D', 'bike-3-3d'],
 ];
 
 /** clips that don't run the usual 135 frames */
