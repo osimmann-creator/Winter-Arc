@@ -204,7 +204,7 @@ const BeersProps: React.FC<{ shot: Shot; pose: Pose; props: Props; rig?: RigView
       {FELLAS.map((fe, i) => (
         <FellaArm key={i} fe={fe} f={f} mine={mine} />
       ))}
-      {f >= CLINK && f < CLINK + 12 && <Halo p={clinkAt} s={0.9 * Math.sin((Math.PI * (f - CLINK)) / 12)} c="#FFD064" i={1.3} id="bf-clink" />}
+      {f >= CLINK && f < CLINK + 12 && <Halo p={clinkAt} s={0.6 * Math.sin((Math.PI * (f - CLINK)) / 12)} c="#FFD064" i={1.0} id="bf-clink" />}
       {f >= CLINK && <Puffs f={f} puffs={shift(SPLASH, clinkAt)} tint={[1.15, 1.12, 1.06]} />}
       {f >= CLINK && <Puffs f={f} puffs={shift(DROPS, clinkAt)} tint={[1.3, 0.85, 0.35]} />}
       {/* the foam moustache */}
@@ -361,7 +361,7 @@ export const cheersFellas: ClipDef<Props> = {
     { f: DRAIN0, text: 'GLUG', x: 260, y: 820, size: 86, rot: -10, color: '#FFE1AD', dur: 12 },
     { f: DRAIN0 + 8, text: 'GLUG', x: 820, y: 760, size: 86, rot: 10, color: '#FFE1AD', dur: 12 },
     { f: DRAIN0 + 16, text: 'GLUG', x: 280, y: 700, size: 86, rot: -8, color: '#FFE1AD', dur: 12 },
-    { f: AHH, text: 'AHHH!', x: 540, y: 1240, size: 150, rot: 4, color: '#FFFFFF', dur: 20 },
+    { f: AHH, text: 'AHHH!', x: 560, y: 700, size: 150, rot: 4, color: '#FFFFFF', dur: 20 },
   ],
   shorts: true,
   skirtStiff: 0.9,

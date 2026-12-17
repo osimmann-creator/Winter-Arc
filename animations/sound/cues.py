@@ -1055,6 +1055,15 @@ CUES['beers-1-3d'] = [  # 3D Cheers Fellas: arms in 14-18, CHEERS clink 30, chug
     C(76, 'whoosh', -12), C(78, 'boom_short', -8), C(80, 'burp', -5),
     *card(88),
 ]
+CUES['reading-1-3d'] = [  # 3D Big Brain: FWIP page flips 11-36, DING bulb 45, book clapped shut THUD 61, curls 70-91, +100 IQ 78, card 92
+    bed('bed_warm', -22), C(0, 'clock', -20), C(51, 'clock', -21), *[C(f, 'page', -6 if i % 2 == 0 else -8, p=(0.2 if i % 2 else -0.2)) for i, f in enumerate((11, 14, 17, 20, 23, 26, 29, 32, 35))],
+    word(12, -13), word(20, -13), word(28, -13),
+    C(45, 'bell_desk', -3), C(45, 'ding', -8), C(46, 'sparkle', -9), word(46, -11),
+    C(58, 'swish', -10), C(61, 'book_close', -2), C(61, 'thud', -4), word(62, -11),
+    C(66, 'twinkle', -10),
+    C(76, 'swish', -12), C(78, 'sparkle', -11), word(78, -11), C(90, 'swish', -12),
+    *card(92),
+]
 CUES['mma-1-3d'] = [  # 3D Knockout: jab 18, cross 30, KICK 46, bag hits the fence + K.O. 62, flex 74, card 92
     C(15, 'swish', -9), C(18, 'punch_body', -3), C(18, 'drop_sack', -12), C(19, 'chain', -16, d=0.5),
     C(27, 'swish', -8), C(30, 'punch_body', -2), C(30, 'drop_sack', -11), C(31, 'chain', -15, d=0.5),

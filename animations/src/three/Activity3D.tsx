@@ -25,6 +25,7 @@ import { voloSkySpike } from './activity/volo';
 import { soccerGolazo } from './activity/soccer';
 import { dateNight } from './activity/date';
 import { cheersFellas } from './activity/beers';
+import { bigBrain } from './activity/reading';
 import { makeClip } from './kit/stage';
 
 // The activity celebrations in 3D with the Blender Flexander (run-1-3d and
@@ -57,6 +58,7 @@ export const ACTIVITY_3D: Record<string, React.FC<{ debug?: string }>> = {
   'soccer-1-3d': makeClip(soccerGolazo),
   'date-1-3d': makeClip(dateNight),
   'beers-1-3d': makeClip(cheersFellas),
+  'reading-1-3d': makeClip(bigBrain),
 };
 
 /** composition id → clip id (the build script's MAP rows use these names) */
@@ -87,6 +89,7 @@ export const ACTIVITY_COMPS: [string, string][] = [
   ['SoccerGolazo3D', 'soccer-1-3d'],
   ['DateNight3D', 'date-1-3d'],
   ['CheersFellas3D', 'beers-1-3d'],
+  ['BigBrain3D', 'reading-1-3d'],
 ];
 
 /** clips that don't run the usual 135 frames */

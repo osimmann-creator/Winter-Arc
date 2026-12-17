@@ -115,6 +115,7 @@ VoloSkySpike3D:volo-1-3d:2.4:0
 SoccerGolazo3D:soccer-1-3d:2.2:0
 DateNight3D:date-1-3d:2.6:0
 CheersFellas3D:beers-1-3d:2.2:0
+BigBrain3D:reading-1-3d:2.2:0
 GunShow:gym-2:2.3:0
 LegDay:gym-3:2.55:0
 Atlas:gym-4:2.4:0
